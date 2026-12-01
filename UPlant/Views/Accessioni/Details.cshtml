@@ -8,6 +8,7 @@
     var map = setting.Maps;
     var currentCulture = language.GetCurrentCulture();
 }
+@await Html.PartialAsync("_DymoPrintFeedback")
 @if (TempData["MsgErr"] != null)
 {
     <div class="alert alert-danger">@TempData["MsgErr"]</div>
