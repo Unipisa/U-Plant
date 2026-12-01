@@ -162,7 +162,7 @@ o nel file specifico dell'ambiente:
 ```
 
 - **`ShowDialog: true`**: apre la popup con anteprima, scelta stampante e numero di copie (da 1 a 20). È il comportamento predefinito anche quando la sezione o la voce mancano.
-- **`ShowDialog: false`**: il pulsante invia direttamente **una copia**, senza popup. L'esito o l'errore compaiono accanto al pulsante.
+- **`ShowDialog: false`**: il pulsante invia direttamente **una copia**, senza popup. L'esito o l'errore compaiono in un avviso verde o rosso in alto, senza ricaricare la pagina o modificare la tabella.
 - **`PrinterName`**: nome esatto restituito da DYMO Connect, ad esempio `DYMO LabelWriter 450 Turbo`. Nella popup viene preselezionato e può essere cambiato. Vuoto (`""`), propone la 640CB se connessa, altrimenti la 450; per la stampa diretta deve esserci una sola stampante compatibile connessa. Con più stampanti, specificare il nome esatto.
 
 Riavviare UPlant dopo una modifica alla configurazione. Il comando non viene

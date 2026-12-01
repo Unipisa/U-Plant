@@ -4,6 +4,7 @@ $repoRoot = Split-Path $PSScriptRoot -Parent
 $temporaryRoot = Join-Path ([IO.Path]::GetTempPath()) ('uplant-dymo-check-' + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $temporaryRoot | Out-Null
 $partial = Get-Content -Raw (Join-Path $repoRoot 'UPlant\Views\Shared\_DymoLabelPrinting.cshtml')
+$feedback = Get-Content -Raw (Join-Path $repoRoot 'UPlant\Views\Shared\_DymoPrintFeedback.cshtml')
 $partial = [regex]::Replace($partial, '^@\{[\s\S]*?\}\s*', '')
 $partial = $partial.Replace('data-show-dialog="@(printing.ShowDialog ? "true" : "false")" data-printer-name="@printing.PrinterName"', '')
 $partial = $partial.Replace('data-legacy-template-url="@Url.Content("~/labels/individual-450-11352.xml")"', 'data-legacy-template-url="legacy-template"')
@@ -15,7 +16,7 @@ $vendorUrl = ([uri](Join-Path $repoRoot 'UPlant\wwwroot\js\dymo.connect.framewor
 $moduleUrl = ([uri](Join-Path $repoRoot 'UPlant\wwwroot\js\uplant-dymo.js')).AbsoluteUri
 $testUrl = ([uri](Join-Path $PSScriptRoot 'dymo-printing.browser.js')).AbsoluteUri
 $html = @"
-<!doctype html><html><meta charset="utf-8"><body>$partial<pre id="test-results">RUNNING</pre>
+<!doctype html><html><meta charset="utf-8"><body>$feedback$partial<pre id="test-results">RUNNING</pre>
 <script src="$vendorUrl"></script>
 <script>
 window.testTemplate = $templateJson;

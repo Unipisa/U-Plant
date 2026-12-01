@@ -10,6 +10,10 @@ La finestra permette di selezionare una 640CB connessa, visualizzare l'anteprima
 e inviare da 1 a 20 copie con taglio automatico e allineamento a sinistra.
 L'invio avviene solo premendo Stampa; non vengono effettuati tentativi automatici.
 La conferma riguarda l'accettazione del comando, non la conclusione fisica.
+Gli esiti di invio, sia in modalità diretta sia con popup, usano lo stesso
+avviso in alto nella pagina: verde per l'invio riuscito e rosso per l'errore.
+Al termine dell'invio la popup si chiude. La pagina e i risultati della ricerca
+restano caricati; i messaggi non vengono inseriti nelle celle della tabella.
 
 ## Popup oppure stampa diretta
 
@@ -24,7 +28,8 @@ In `appsettings.json`, all'interno di `AppSettings`, è disponibile:
 
 Se la sezione o `ShowDialog` mancano, il popup rimane attivo. Con
 `ShowDialog: false`, il pulsante invia direttamente una sola copia senza aprire
-il popup o generare l'anteprima. L'esito e gli errori compaiono accanto al pulsante;
+il popup o generare l'anteprima. L'esito e gli errori compaiono in alto nella pagina
+come avvisi verdi o rossi, senza ricaricamenti o modifiche alle colonne della tabella;
 durante l'operazione i doppi clic non producono stampe aggiuntive.
 
 Nella popup compaiono sia le LabelWriter 450 sia le LabelManager 640CB connesse.

@@ -26,6 +26,7 @@
         .ToList();
 }
 
+@await Html.PartialAsync("_DymoPrintFeedback")
 <div class="card card-outline card-primary mt-2">
     <div class="card-header" data-toggle="collapse" data-target="#ricercaCollapse" style="cursor:pointer;">
         <h3 class="card-title mb-0 font-weight-bold">@language.Getkey("Home_Index_7")</h3>

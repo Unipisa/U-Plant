@@ -66,7 +66,11 @@
         const trigger = document.createElement('button');
         trigger.dataset.uplantLabel = '';
         Object.assign(trigger.dataset, data);
-        document.body.appendChild(trigger);
+        const table = document.createElement('table');
+        const actionCell = table.insertRow().insertCell();
+        actionCell.appendChild(trigger);
+        document.body.appendChild(table);
+        const initialActionWidth = actionCell.getBoundingClientRect().width;
         const print = document.getElementById('dymo-label-print');
         trigger.click();
         await until(() => !print.disabled);
@@ -81,6 +85,8 @@
         check(job.params.includes('<Copies>2</Copies>') && job.params.includes('<CutMode>AutoCut</CutMode>'), 'Tape copies and automatic cut passed to DYMO');
         check(job.params.includes('<Alignment>Left</Alignment>'), 'Tape printing explicitly aligns content to the left');
         check(window.testPrintCalls.length === 1, 'Double clicks do not duplicate jobs');
+        check(document.getElementById('dymo-print-feedback').classList.contains('alert-success') && window.testModalCalls.includes('hide'),
+            'Popup printing closes the dialog and reports success in the page alert');
         check(job.xml.includes('&amp;') && job.xml.includes('&lt;robur&gt;'), 'Printing uses the escaped preview XML');
         window.testPrinters = [];
         document.getElementById('dymo-label-refresh').click();
@@ -99,13 +105,18 @@
         check(window.testPrintCalls[jobsBefore].params.includes('<Copies>1</Copies>'), 'Direct printing always submits exactly one copy');
         check(window.testModalCalls.length === dialogsBefore && window.testRenderCalls === previewsBefore, 'Direct printing skips popup and preview');
         check(window.testPrintCalls.length === jobsBefore + 1, 'Direct double clicks cannot duplicate a print');
-        check(trigger.nextElementSibling.textContent.includes('Etichetta inviata'), 'Direct printing reports success beside its button');
+        const feedback = document.getElementById('dymo-print-feedback');
+        check(!feedback.hidden && feedback.classList.contains('alert-success') && feedback.textContent.includes('Etichetta inviata'), 'Direct printing reports success in the page alert');
+        check(!trigger.nextElementSibling?.textContent.includes('Etichetta inviata'), 'Printing feedback does not add text beside the table button');
+        check(actionCell.getBoundingClientRect().width === initialActionWidth, 'Success messages do not widen the actions column');
 
         const secondPrinter = { ...firstPrinter, name: '640CB second' };
         window.testPrinters = [firstPrinter, secondPrinter];
         const ambiguousJobs = window.testPrintCalls.length;
         trigger.click();
-        await until(() => !trigger.disabled && trigger.nextElementSibling.textContent.includes('più stampanti'));
+        await until(() => !trigger.disabled && feedback.textContent.includes('più stampanti'));
+        check(feedback.classList.contains('alert-danger') && feedback.getAttribute('role') === 'alert', 'Direct errors use the red accessible page alert');
+        check(actionCell.getBoundingClientRect().width === initialActionWidth, 'Error messages do not widen the actions column');
         check(window.testPrintCalls.length === ambiguousJobs, 'Ambiguous direct printer selection never sends a job');
         modal.dataset.printerName = secondPrinter.name;
         trigger.click();
@@ -115,12 +126,12 @@
         modal.dataset.printerName = 'disconnected printer';
         const unavailableJobs = window.testPrintCalls.length;
         trigger.click();
-        await until(() => !trigger.disabled && trigger.nextElementSibling.textContent.includes('non è connessa'));
+        await until(() => !trigger.disabled && feedback.textContent.includes('non è connessa'));
         check(window.testPrintCalls.length === unavailableJobs, 'Unavailable configured printers do not fall back to another device');
         modal.dataset.printerName = secondPrinter.name;
         window.testPrintFailure = true;
         trigger.click();
-        await until(() => !trigger.disabled && trigger.nextElementSibling.textContent.includes('Stampa non confermata'));
+        await until(() => !trigger.disabled && feedback.textContent.includes('Stampa non confermata'));
         check(window.testPrintCalls.length === unavailableJobs + 1, 'A failed direct submission is not retried automatically');
         window.testPrintFailure = false;
         const writer = { name: 'DYMO LabelWriter 450 Turbo', modelName: 'DYMO LabelWriter 450 Turbo', printerType: 'LabelWriterPrinter', isConnected: true };

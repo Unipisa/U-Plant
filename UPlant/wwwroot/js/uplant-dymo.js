@@ -18,7 +18,17 @@
     let preparedPrinter;
     let generation = 0;
     let printing = false;
-    const feedbackByButton = new WeakMap();
+    const pageFeedback = document.getElementById('dymo-print-feedback');
+
+    function printFeedback(text, type, reveal) {
+        if (!pageFeedback) return;
+        pageFeedback.className = 'alert alert-' + type;
+        pageFeedback.setAttribute('role', type === 'danger' ? 'alert' : 'status');
+        pageFeedback.setAttribute('aria-live', type === 'danger' ? 'assertive' : 'polite');
+        pageFeedback.textContent = text;
+        pageFeedback.hidden = false;
+        if (reveal) pageFeedback.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
 
     function showDialog() {
         return modal.dataset.showDialog !== 'false';
@@ -50,17 +60,7 @@
         printing = true;
         button.disabled = true;
         button.setAttribute('aria-busy', 'true');
-        let feedback = feedbackByButton.get(button);
-        if (!feedback) {
-            feedback = document.createElement('span');
-            feedback.className = 'ml-2 small';
-            feedback.setAttribute('role', 'status');
-            feedback.setAttribute('aria-live', 'polite');
-            button.insertAdjacentElement('afterend', feedback);
-            feedbackByButton.set(button, feedback);
-        }
-        feedback.classList.remove('text-danger');
-        feedback.textContent = 'Invio alla stampante…';
+        printFeedback('Invio alla stampante…', 'info', false);
         let submitted = false;
         try {
             const framework = await frameworkReady();
@@ -69,11 +69,10 @@
             const label = framework.openLabelXml(buildLabelXml(await loadTemplate(printer), data));
             submitted = true;
             await submitLabel(framework, label, printer, 1);
-            feedback.textContent = 'Etichetta inviata a DYMO Connect.';
+            printFeedback('Etichetta inviata a DYMO Connect.', 'success', true);
         } catch (error) {
-            feedback.classList.add('text-danger');
-            feedback.textContent = (submitted ? 'Stampa non confermata: verificare la stampante prima di riprovare. ' : '') +
-                (error.message || String(error));
+            printFeedback((submitted ? 'Stampa non confermata: verificare la stampante prima di riprovare. ' : '') +
+                (error.message || String(error)), 'danger', true);
         } finally {
             printing = false;
             button.disabled = false;
@@ -304,15 +303,17 @@
             const selected = printers.find(function (printer) { return printer.name === preparedPrinter; });
             if (!selected) throw new Error('La stampante selezionata non è più connessa.');
             await submitLabel(framework, preparedLabel, selected, count);
-            message('Etichetta inviata a DYMO Connect.');
+            printFeedback('Etichetta inviata a DYMO Connect.', 'success', false);
         } catch (error) {
-            message('Stampa non confermata: ' + (error.message || String(error)) + ' Verificare la stampante prima di riprovare.', true);
+            printFeedback('Stampa non confermata: ' + (error.message || String(error)) + ' Verificare la stampante prima di riprovare.', 'danger', false);
         } finally {
             printing = false;
             printButton.disabled = false;
             refreshButton.disabled = false;
             printerSelect.disabled = false;
             copiesInput.disabled = false;
+            window.jQuery(modal).modal('hide');
+            if (pageFeedback) pageFeedback.scrollIntoView({ behavior: 'smooth', block: 'start' });
         }
     });
 
