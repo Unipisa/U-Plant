@@ -79,12 +79,19 @@ namespace UPlant.Models
         public string[] AllowedDocExtensions { get; set; } = Array.Empty<string>();
     }
 
+    public class LabelPrintingSettings
+    {
+        public bool ShowDialog { get; set; } = true;
+        public string PrinterName { get; set; } = string.Empty;
+    }
+
     public class AppSettings
     {
         public Application Application { get; set; }
         public Pathfile Pathfile { get; set; }
 
         public MapSettings Maps { get; set; }
+        public LabelPrintingSettings LabelPrinting { get; set; } = new();
 
        
     }
