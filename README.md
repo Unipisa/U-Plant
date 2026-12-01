@@ -27,7 +27,7 @@ Il progetto è OpenSource ma saremmo lieti di avere da parte vostra una segnalaz
 - **Database:** SQL Server
 - **Hosting:** IIS (Windows)
 - **Autenticazione:** OAuth2/OIDC (WSO2 o Azure) oppure SAML2
-- **Opzionale:** OpenStreetMap, stampa etichette QRCode con DYMO 450
+- **Opzionale:** OpenStreetMap, stampa etichette QRCode con DYMO LabelWriter 450 e LabelManager Executive 640CB
 
 ---
 
@@ -39,7 +39,8 @@ Il progetto è OpenSource ma saremmo lieti di avere da parte vostra una segnalaz
 - Sistema di autenticazione esterno configurato (WSO2, Azure o SAML2)
 
 ### Opzionali
-- Stampante DYMO 450 per etichette con QRCode
+- Stampante DYMO LabelWriter 450 oppure LabelManager Executive 640CB per etichette con QRCode
+- DYMO Connect Desktop con il relativo servizio locale attivo sul PC dell'operatore e stampante collegata via USB
 
 ---
 
@@ -95,6 +96,8 @@ Questi file **sovrascrivono** i valori del file base `appsettings.json`.
   - nome applicazione, branding (logo/testi), URL base, tipo autenticazione (`TypeAuth`: `WSO2`, `AZURE` o `SAML2`).
 - `AppSettings:Pathfile`
   - path filesystem per immagini/documenti e limite upload.
+- `AppSettings:LabelPrinting`
+  - popup di stampa oppure invio diretto di una copia; stampante predefinita proposta nella popup.
 - `ConnectionStrings:UPlant`
   - stringa connessione SQL Server.
 - `Wso2Auth`
@@ -126,6 +129,49 @@ Questi file **sovrascrivono** i valori del file base `appsettings.json`.
   }
 }
 ```
+
+---
+
+## Stampa etichette DYMO
+
+La stampa è disponibile dalla **Ricerca individui** e dal **Dettaglio accessione**.
+UPlant usa il framework JavaScript DYMO Connect per comunicare con il servizio
+locale sul PC che apre il browser. Installare DYMO Connect Desktop su quel PC,
+collegare la stampante via USB e consentire al browser l'accesso al servizio locale.
+
+Nella popup si può scegliere tra le stampanti compatibili connesse. Il template
+e i parametri di stampa seguono automaticamente il modello selezionato:
+
+| Stampante | Template |
+|---|---|
+| DYMO LabelWriter 450 / 450 Turbo | Modello originale per etichette 11352, con dimensioni, caratteri e posizioni conservati |
+| DYMO LabelManager Executive 640CB | Nastro D1 da 24 mm, QR AutoFit, testo da 12 punti in grassetto e lunghezza automatica |
+
+Configurare `LabelPrinting` all'interno di `AppSettings` in `appsettings.json`
+o nel file specifico dell'ambiente:
+
+```json
+{
+  "AppSettings": {
+    "LabelPrinting": {
+      "ShowDialog": true,
+      "PrinterName": ""
+    }
+  }
+}
+```
+
+- **`ShowDialog: true`**: apre la popup con anteprima, scelta stampante e numero di copie (da 1 a 20). È il comportamento predefinito anche quando la sezione o la voce mancano.
+- **`ShowDialog: false`**: il pulsante invia direttamente **una copia**, senza popup. L'esito o l'errore compaiono accanto al pulsante.
+- **`PrinterName`**: nome esatto restituito da DYMO Connect, ad esempio `DYMO LabelWriter 450 Turbo`. Nella popup viene preselezionato e può essere cambiato. Vuoto (`""`), propone la 640CB se connessa, altrimenti la 450; per la stampa diretta deve esserci una sola stampante compatibile connessa. Con più stampanti, specificare il nome esatto.
+
+Riavviare UPlant dopo una modifica alla configurazione. Il comando non viene
+ritentato automaticamente in caso di errore, per evitare copie duplicate.
+La conferma indica che il comando è stato inviato a DYMO Connect: verificare
+anche l'uscita dell'etichetta e la lettura del QR sulla stampante.
+
+I template sono in `UPlant/wwwroot/labels`; configurazione, dettagli tecnici e
+verifiche sono descritti in [Stampa etichette DYMO](docs/stampa-etichette-dymo.md).
 
 ---
 

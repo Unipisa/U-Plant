@@ -29,6 +29,20 @@ void Check(bool condition, string name)
     passed++;
 }
 
+Check(new AppSettings().LabelPrinting.ShowDialog, "Label printing defaults to a popup");
+var noPrintingConfiguration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string>
+{
+    ["AppSettings:Application:NomeAppShort"] = "Test"
+}).Build().GetSection("AppSettings").Get<AppSettings>();
+Check(noPrintingConfiguration.LabelPrinting.ShowDialog, "Missing label printing configuration preserves popup mode");
+var directPrintingConfiguration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string>
+{
+    ["AppSettings:LabelPrinting:ShowDialog"] = "false",
+    ["AppSettings:LabelPrinting:PrinterName"] = "640CB USB"
+}).Build().GetSection("AppSettings").Get<AppSettings>();
+Check(!directPrintingConfiguration.LabelPrinting.ShowDialog && directPrintingConfiguration.LabelPrinting.PrinterName == "640CB USB",
+    "Explicit label printing configuration enables direct printing and binds the printer name");
+
 using (var db = new CheckContext())
 {
     var roles = new[] { "Administrator", "Operator", "Reader", "Discover", "TreeManager" }
