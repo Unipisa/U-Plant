@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
+using System.Security.Claims;
 
 namespace UPlant.Filters;
 
@@ -19,14 +20,19 @@ public sealed class SupportToolAccessAttribute : ActionFilterAttribute
 
     public override void OnActionExecuting(ActionExecutingContext context)
     {
-        var user = context.HttpContext.User;
-        if (user.IsInRole("Administrator")) return;
-
         var isRead = _readActions.Contains(context.ActionDescriptor.RouteValues["action"] ?? string.Empty);
-        var allowed = user.IsInRole("Operator")
-            ? user.IsInRole(_moduleRole) || (isRead && _operatorCanReadWithoutModule)
-            : user.IsInRole("Reader") && user.IsInRole(_moduleRole) && isRead;
+        if (!IsAllowed(context.HttpContext.User, _moduleRole, _operatorCanReadWithoutModule, isRead))
+        {
+            context.Result = new ForbidResult();
+        }
+    }
 
-        if (!allowed) context.Result = new ForbidResult();
+    internal static bool IsAllowed(ClaimsPrincipal user, string moduleRole, bool operatorCanReadWithoutModule, bool isRead)
+    {
+        if (user.IsInRole("Administrator")) return true;
+
+        return user.IsInRole("Operator")
+            ? user.IsInRole(moduleRole) || (isRead && operatorCanReadWithoutModule)
+            : user.IsInRole("Reader") && user.IsInRole(moduleRole) && isRead;
     }
 }

@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Routing;
 using Microsoft.AspNetCore.Mvc.ViewFeatures;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -18,6 +19,13 @@ using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.AspNetCore.Mvc.Abstractions;
 using Microsoft.AspNetCore.Routing;
 using System.Reflection;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+using Microsoft.AspNetCore.WebUtilities;
+using Microsoft.EntityFrameworkCore;
+using UPlant.Services;
+using UPlant.Mobile;
 
 CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("it-IT");
 CultureInfo.CurrentUICulture = CultureInfo.CurrentCulture;
@@ -42,6 +50,166 @@ var directPrintingConfiguration = new ConfigurationBuilder().AddInMemoryCollecti
 }).Build().GetSection("AppSettings").Get<AppSettings>();
 Check(!directPrintingConfiguration.LabelPrinting.ShowDialog && directPrintingConfiguration.LabelPrinting.PrinterName == "640CB USB",
     "Explicit label printing configuration enables direct printing and binds the printer name");
+
+using (var approvals = new MobileLoginApprovals())
+{
+    var secret = RandomNumberGenerator.GetBytes(32);
+    var verifier = WebEncoders.Base64UrlEncode(secret);
+    var challenge = WebEncoders.Base64UrlEncode(SHA256.HashData(Encoding.ASCII.GetBytes(verifier)));
+    var user = Guid.NewGuid();
+
+    Check(approvals.Redeem(verifier) == null, "Mobile sign-in requires portal approval");
+    Check(approvals.Approve(challenge, user), "Mobile sign-in accepts portal approval");
+    Check(approvals.Redeem(challenge) == null, "The browser challenge cannot redeem its own approval");
+    Check(!approvals.Approve(challenge, Guid.NewGuid()), "A second account cannot replace a mobile approval");
+    var redemptions = await Task.WhenAll(Enumerable.Range(0, 8).Select(_ => Task.Run(() => approvals.Redeem(verifier))));
+    Check(redemptions.Count(id => id == user) == 1, "Only one concurrent request can redeem the mobile approval");
+    Check(!approvals.Approve(challenge, user), "Reposting an approval does not reissue it");
+}
+
+using (var db = new CheckContext())
+using (var approvals = new MobileLoginApprovals())
+{
+    var user = new Users { Id = Guid.NewGuid(), UnipiUserName = "mobile-test", IsEnabled = true };
+    ((QuerySet<Users>)db.Users).Rows.Add(user);
+    var http = new DefaultHttpContext
+    {
+        User = new ClaimsPrincipal(new ClaimsIdentity(
+            [new Claim(ClaimTypes.Name, user.UnipiUserName)], "portal"))
+    };
+    var controller = new MobileAuthController(db, approvals)
+    {
+        ControllerContext = new ControllerContext { HttpContext = http },
+        Url = new ApprovalUrlHelper()
+    };
+    var verifier = WebEncoders.Base64UrlEncode(RandomNumberGenerator.GetBytes(32));
+    var challenge = WebEncoders.Base64UrlEncode(SHA256.HashData(Encoding.ASCII.GetBytes(verifier)));
+    Check(await controller.Approve(challenge, true, CancellationToken.None) is ViewResult
+        { Model: MobileAuthController.ApprovalPage { ReturnToApp: true, Approved: false } }
+        && approvals.Redeem(verifier) == null, "Opening the confirmation page cannot approve the app");
+    Check(await controller.Confirm(challenge, true, CancellationToken.None) is StatusCodeResult { StatusCode: 303 }
+        && http.Response.Headers.Location.ToString() ==
+            "intent://login-complete/#Intent;scheme=it.unipi.uplant.mobile;package=it.unipi.uplant.mobile;"
+            + "S.browser_fallback_url=https%3A%2F%2Fportal.example%2Fuplant%2Fmobile%2Fauth%2Fcomplete%3Fculture%3Dit-IT;end"
+        && approvals.Redeem(verifier) == user.Id, "Approval returns to Android without disclosing the login proof");
+    http.Response.Headers.Remove("Location");
+    Check(await controller.Confirm(challenge, true, CancellationToken.None) is ViewResult
+        { Model: MobileAuthController.ApprovalPage { Approved: false } }
+        && !http.Response.Headers.ContainsKey("Location"), "A consumed approval cannot trigger another return redirect");
+    var legacyChallenge = WebEncoders.Base64UrlEncode(RandomNumberGenerator.GetBytes(32));
+    Check(await controller.Confirm(legacyChallenge, false, CancellationToken.None) is ViewResult
+        { Model: MobileAuthController.ApprovalPage { Approved: true, AppLink: null } },
+        "Earlier mobile builds keep the browser confirmation page");
+    Check(controller.Complete() is ViewResult
+        { Model: MobileAuthController.ApprovalPage { AppLink: not null } },
+        "The browser fallback page provides a manual link back to Android");
+}
+
+using (var db = new CheckContext())
+using (var approvals = new MobileLoginApprovals())
+{
+    var user = new Users { Id = Guid.NewGuid(), Name = "Mobile", LastName = "Test", IsEnabled = true };
+    ((QuerySet<Users>)db.Users).Rows.Add(user);
+    var assignedRoles = ((QuerySet<UserRole>)db.UserRole).Rows;
+    var controller = new MobileAuthController(db, approvals)
+    {
+        ControllerContext = new ControllerContext
+        {
+            HttpContext = new DefaultHttpContext
+            {
+                User = new ClaimsPrincipal(new ClaimsIdentity(
+                    [new Claim(ClaimTypes.NameIdentifier, user.Id.ToString("D"))], MobileLoginApprovals.SessionScheme))
+            }
+        }
+    };
+
+    foreach (var (roles, labels, trees) in new[]
+    {
+        (new[] { "Reader" }, false, false),
+        (new[] { "Reader", "TreeManager" }, false, true),
+        (new[] { "Operator" }, true, true),
+        (new[] { "Administrator" }, true, true)
+    })
+    {
+        assignedRoles.Clear();
+        assignedRoles.AddRange(roles.Select(role => new UserRole
+        {
+            UserFK = user.Id,
+            RoleFKNavigation = new Roles { Descr = role }
+        }));
+        var result = await controller.Profile(CancellationToken.None);
+        Check(result is JsonResult { Value: MobileAuthController.MobileProfile profile }
+            && profile.DisplayName == "Mobile Test" && profile.Roles.SequenceEqual(roles)
+            && profile.CanViewIndividual && profile.CanUseLabels == labels && profile.CanViewTrees == trees,
+            "The mobile menu matches the portal profile for " + string.Join("+", roles));
+    }
+
+    user.IsEnabled = false;
+    Check(await controller.Profile(CancellationToken.None) is StatusCodeResult { StatusCode: 403 },
+        "A disabled user loses access to the mobile profile");
+}
+
+using (var db = new CheckContext())
+{
+    var user = new Users { Id = Guid.NewGuid(), IsEnabled = true };
+    ((QuerySet<Users>)db.Users).Rows.Add(user);
+    var role = new Roles { Descr = "Reader" };
+    ((QuerySet<UserRole>)db.UserRole).Rows.Add(new UserRole { UserFK = user.Id, RoleFKNavigation = role });
+    var sector = new Settori { id = Guid.NewGuid(), settore = "Bosco", settore_en = "Woodland" };
+    var collection = new Collezioni { id = Guid.NewGuid(), collezione = "Querce" };
+    ((QuerySet<Settori>)db.Settori).Rows.Add(sector);
+    ((QuerySet<Collezioni>)db.Collezioni).Rows.Add(collection);
+    var rows = ((QuerySet<Ricercaind>)db.Ricercaind).Rows;
+    for (var i = 1; i <= 21; i++)
+    {
+        rows.Add(new Ricercaind
+        {
+            id = Guid.NewGuid(), idsettore = sector.id, idcollezione = collection.id,
+            settore = sector.settore, settore_en = sector.settore_en, collezione = collection.collezione,
+            nome_scientifico = "Quercus ilex L.", genere = "Quercus", nome = "ilex",
+            progressivo = $"0000000000{i:0000}", ipen = "IT-UPlant-21"
+        });
+    }
+    rows.Add(new Ricercaind { nome_scientifico = "Quercus robur", idsettore = sector.id });
+    var http = new DefaultHttpContext
+    {
+        User = new ClaimsPrincipal(new ClaimsIdentity(
+            [new Claim(ClaimTypes.NameIdentifier, user.Id.ToString("D"))], MobileLoginApprovals.SessionScheme))
+    };
+    http.Request.Scheme = "https";
+    var controller = new MobileIndividualsController(db)
+    {
+        ControllerContext = new ControllerContext { HttpContext = http },
+        Url = new ApprovalUrlHelper()
+    };
+
+    Check((await controller.Search("", null, null, 0, default)).Result is BadRequestResult,
+        "Mobile search requires a name or an advanced filter");
+    var reader = (JsonResult)(await controller.Search("  QUERCUS  ", sector.id, collection.id, 0, default)).Result;
+    Check(reader.Value is MobileIndividualsController.IndividualResults { HasMore: true } first
+        && first.Items.Length == 20 && first.Items[0].Number == "00000000000021"
+        && first.Items.All(item => item.Label == null),
+        "Native search matches the scientific name and both filters, pages results, and hides printing from readers");
+    role.Descr = "Operator";
+    var next = (JsonResult)(await controller.Search("ilex", null, collection.id, 20, default)).Result;
+    Check(next.Value is MobileIndividualsController.IndividualResults { HasMore: false } last
+        && last.Items.Single().Label is { Name: "Quercus ilex", Ipen: "IT-UPlant-21", Number: "0001" } label
+        && label.Url == $"https://portal.example/uplant/Individui/Details/{rows[0].id}",
+        "Operators receive the desktop label fields and the individual detail URL");
+    var json = JsonSerializer.SerializeToElement(next.Value, (JsonSerializerOptions)next.SerializerSettings);
+    Check(json.GetProperty("items").ValueKind == JsonValueKind.Array,
+        "The mobile endpoint serializes plain arrays for Android");
+
+    CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("en-US");
+    var filters = (JsonResult)(await controller.Filters(default)).Result;
+    Check(filters.Value is MobileIndividualsController.IndividualFilters localized
+        && localized.Sectors.Single().Name == "Woodland" && localized.Collections.Single().Name == "Querce",
+        "Mobile filters use English names with Italian fallback");
+    CultureInfo.CurrentUICulture = CultureInfo.CurrentCulture;
+    user.IsEnabled = false;
+    Check((await controller.Search("ilex", null, null, 0, default)).Result is ForbidResult,
+        "A disabled user loses access to native individual search");
+}
 
 using (var db = new CheckContext())
 {
@@ -197,7 +365,186 @@ using (var fixture = new Fixture())
     Check(result is ViewResult && !controller.ModelState.IsValid && fixture.Db.SaveCalls == 0,
         "Collection creation refuses an unknown sector before saving");
 }
+var qrBase = new Uri("https://portal.example/uplant/");
+var qrId = Guid.NewGuid();
+Check(IndividualQrLink.TryParse(qrBase, $"https://portal.example/uplant/Individui/Details/{qrId}", out var readId)
+    && readId == qrId, "A PC label opens the mobile detail of the same individual");
+Check(IndividualQrLink.TryParse(qrBase, $"https://portal.example/uplant/Individui/Details?tipo=ricerca&id={qrId}", out readId)
+    && readId == qrId, "Mobile QR reading supports a query-string individual ID");
+Check(!IndividualQrLink.TryParse(qrBase, $"https://other.example/uplant/Individui/Details/{qrId}", out _)
+    && !IndividualQrLink.TryParse(qrBase, $"https://portal.example/other/Individui/Details/{qrId}", out _),
+    "A QR cannot send the mobile session to another server or application");
+
+using (var db = new CheckContext())
+{
+    var user = new Users { Id = Guid.NewGuid(), Name = "Mobile", LastName = "Test", IsEnabled = true };
+    var individual = new Individui
+    {
+        id = Guid.NewGuid(), progressivo = "00000000000021", propagatoData = new DateTime(2026, 1, 1),
+        accessioneNavigation = new Accessioni { ipen = "IT-UPlant-21" },
+        settoreNavigation = new Settori { settore = "Bosco" },
+        collezioneNavigation = new Collezioni { collezione = "Querce" }
+    };
+    var state = new StatoIndividuo { id = Guid.NewGuid(), stato = "Vivo" };
+    var condition = new Condizioni { id = Guid.NewGuid(), condizione = "Buona" };
+    var role = new Roles { Descr = "Reader" };
+    ((QuerySet<Users>)db.Users).Rows.Add(user);
+    ((QuerySet<Individui>)db.Individui).Rows.Add(individual);
+    ((QuerySet<Ricercaind>)db.Ricercaind).Rows.Add(new Ricercaind { id = individual.id, nome_scientifico = "Quercus ilex" });
+    ((QuerySet<UserRole>)db.UserRole).Rows.Add(new UserRole { UserFK = user.Id, RoleFKNavigation = role });
+    ((QuerySet<StatoIndividuo>)db.StatoIndividuo).Rows.Add(state);
+    ((QuerySet<Condizioni>)db.Condizioni).Rows.Add(condition);
+    var http = new DefaultHttpContext
+    {
+        User = new ClaimsPrincipal(new ClaimsIdentity(
+            [new Claim(ClaimTypes.NameIdentifier, user.Id.ToString("D"))], MobileLoginApprovals.SessionScheme))
+    };
+    var root = Path.Combine(Path.GetTempPath(), "uplant-mobile-test-" + Guid.NewGuid().ToString("N"));
+    var controller = new MobileIndividualDetailsController(db, Options.Create(new AppSettings
+    {
+        Pathfile = new Pathfile
+        {
+            DocumentsBasePath = root, DocumentsMaxUploadBytes = "1024", AllowedDocExtensions = [".txt"],
+            ImagesBasePath = root, ImagesMaxUploadBytes = "1024"
+        }
+    })) { ControllerContext = new ControllerContext { HttpContext = http } };
+    var entry = new MobileIndividualDetailsController.HistoryInput(Guid.NewGuid(), state.id, condition.id, "  Irrigazione  ");
+    Check(await controller.Details(individual.id, default) is JsonResult
+        { Value: MobileIndividualDetailsController.IndividualDetails { ScientificName: "Quercus ilex", CanEdit: false } },
+        "A reader can open the mobile record without write actions");
+    Check(await controller.AddHistory(individual.id, entry, default) is ForbidResult, "A reader cannot add history");
+    role.Descr = "Operator";
+    Check(await controller.AddHistory(individual.id, entry, default) is ForbidResult,
+        "A mobile write requires the native request header");
+    http.Request.Headers["X-UPlant-Mobile"] = "1";
+    Check(await controller.AddHistory(individual.id, entry, default) is NoContentResult
+        && db.ChangeTracker.Entries<StoricoIndividuo>().Single().Entity is
+            { operazioniColturali: "Irrigazione" } saved && saved.utente == user.Id && saved.individuo == individual.id,
+        "History saves the operation against the selected individual and authenticated user");
+    Check(await controller.AddHistory(individual.id, entry with { Condition = Guid.NewGuid() }, default) is BadRequestResult,
+        "History rejects invalid reference data");
+
+    try
+    {
+        using var bytes = new MemoryStream(Encoding.UTF8.GetBytes("Campione"));
+        var input = new MobileIndividualDetailsController.AttachmentInput
+        {
+            File = new FormFile(bytes, 0, bytes.Length, "file", @"..\scheda.txt"),
+            Description = "Scheda di prova"
+        };
+        Check(await controller.AddDocument(individual.id, input, default) is NoContentResult,
+            "The document upload succeeds with an allowed file type");
+        var document = db.ChangeTracker.Entries<Documenti>().Single().Entity;
+        var folder = Path.Combine(root, "EntityDocs", "Individui", individual.id.ToString());
+        Check(document.nomefile == "scheda.txt" && document.utenteAcquisizione == user.Id
+            && File.ReadAllText(Path.Combine(folder, document.nomefileFisico)) == "Campione",
+            "The document is stored under the individual's configured folder, with its author and original name");
+        if (OperatingSystem.IsWindows())
+        {
+            using var png = new MemoryStream();
+            using (var bitmap = new System.Drawing.Bitmap(12, 8))
+            {
+                bitmap.Save(png, System.Drawing.Imaging.ImageFormat.Png);
+            }
+            var photo = new MobileIndividualDetailsController.AttachmentInput
+            {
+                File = new FormFile(png, 0, png.Length, "file", "foto.png"), Credits = "Orto botanico"
+            };
+            Check(await controller.AddImage(individual.id, photo, default) is NoContentResult,
+                "The mobile endpoint uploads a valid image");
+            var photoRecord = db.ChangeTracker.Entries<ImmaginiIndividuo>().Single().Entity;
+            var photoFolder = Path.Combine(root, individual.id.ToString());
+            Check(File.Exists(Path.Combine(photoFolder, photoRecord.nomefile))
+                && File.Exists(Path.Combine(photoFolder, "thumb", photoRecord.nomefile))
+                && photoRecord is { visibile: false, credits: "Orto botanico", autore: "Mobile Test" },
+                "The image and thumbnail use the existing server folder and private visibility");
+        }
+        db.FailSave = true;
+        try { await controller.AddDocument(individual.id, input, default); }
+        catch (DbUpdateException) { }
+        Check(Directory.GetFiles(folder).Length == 1, "A failed database save removes the new document file");
+    }
+    finally
+    {
+        if (Directory.Exists(root)) Directory.Delete(root, recursive: true);
+    }
+}
+using (var db = new CheckContext())
+{
+    var user = new Users { Id = Guid.NewGuid(), IsEnabled = true, Name = "Operator" };
+    var plant = new Individui
+    {
+        id = Guid.NewGuid(), progressivo = "1234", settoreNavigation = new Settori { settore = "Bosco" },
+        collezioneNavigation = new Collezioni { collezione = "Querce" },
+        accessioneNavigation = new Accessioni { specieNavigation = new Specie { nome_scientifico = "Quercus ilex" } }
+    };
+    var state = new StatoIndividuo { id = Guid.NewGuid(), stato = "Vivo" };
+    var condition = new Condizioni { id = Guid.NewGuid(), condizione = "Buona" };
+    var priority = new TipoPrioritaAlberi { id = Guid.NewGuid(), livello = 2, descrizione = "Media" };
+    var type = new TipoInterventiAlberi { id = Guid.NewGuid(), descrizione = "Potatura" };
+    var provider = new Fornitori { id = Guid.NewGuid(), attivo = true, usaPerInterventiAlberi = true, descrizione = "Squadra" };
+    var roles = ((QuerySet<UserRole>)db.UserRole).Rows;
+    roles.Add(new UserRole { UserFK = user.Id, RoleFKNavigation = new Roles { Descr = "Operator" } });
+    ((QuerySet<Users>)db.Users).Rows.Add(user);
+    ((QuerySet<Individui>)db.Individui).Rows.Add(plant);
+    ((QuerySet<Ricercaind>)db.Ricercaind).Rows.Add(new Ricercaind
+        { id = plant.id, progressivo = plant.progressivo, nome_scientifico = "Quercus ilex" });
+    ((QuerySet<StatoIndividuo>)db.StatoIndividuo).Rows.Add(state);
+    ((QuerySet<Condizioni>)db.Condizioni).Rows.Add(condition);
+    ((QuerySet<TipoPrioritaAlberi>)db.TipoPrioritaAlberi).Rows.Add(priority);
+    ((QuerySet<TipoInterventiAlberi>)db.TipoInterventiAlberi).Rows.Add(type);
+    ((QuerySet<Fornitori>)db.Fornitori).Rows.Add(provider);
+    var http = new DefaultHttpContext
+    {
+        User = new ClaimsPrincipal(new ClaimsIdentity(
+            [new Claim(ClaimTypes.NameIdentifier, user.Id.ToString("D"))], MobileLoginApprovals.SessionScheme))
+    };
+    http.Request.Headers["X-UPlant-Mobile"] = "1";
+    var controller = new MobileTreesController(db) { ControllerContext = new ControllerContext { HttpContext = http } };
+    var interventionId = Guid.NewGuid();
+    var input = new MobileTreesController.TreeInput(true, null, priority.id, type.id, provider.id, state.id, condition.id, false, "Ramo secco", "");
+    Check(await controller.List("1234", 0, default) is JsonResult { Value: MobileTreesController.TreeResults matches }
+        && matches.Items.Single().Id == plant.id, "The native trees search supports an individual number");
+    Check(await controller.Save(plant.id, interventionId, input, default) is ForbidResult,
+        "An operator without TreeManager may read but cannot write tree interventions");
+    roles.Add(new UserRole { UserFK = user.Id, RoleFKNavigation = new Roles { Descr = "TreeManager" } });
+    Check(await controller.Save(plant.id, interventionId, input, default) is NoContentResult,
+        "TreeManager can open an intervention");
+    var tracked = db.ChangeTracker.Entries<InterventiAlberi>().Single().Entity;
+    tracked.individuoNavigation = plant;
+    tracked.interventoNavigation = type;
+    tracked.fornitoreNavigation = provider;
+    tracked.prioritaNavigation = priority;
+    ((QuerySet<InterventiAlberi>)db.InterventiAlberi).Rows.Add(tracked);
+    Check(await controller.List("", 0, default) is JsonResult { Value: MobileTreesController.TreeResults initial }
+        && initial.Items.Single() is { Closed: false, Priority: "Media" }, "The trees list shows the open intervention and its priority");
+    Check(await controller.Save(plant.id, interventionId, input with { Create = false }, default) is ConflictResult,
+        "An outdated intervention edit is rejected");
+    var closing = input with { Create = false, ExpectedChangedAt = tracked.dataultimamodifica, Closed = true };
+    Check(await controller.Save(plant.id, interventionId, closing, default) is BadRequestResult,
+        "Closing an intervention requires the outcome");
+    Check(await controller.Save(plant.id, interventionId, closing with { Outcome = "Ramo rimosso" }, default) is NoContentResult,
+        "TreeManager can close an open intervention");
+    var history = db.ChangeTracker.Entries<StoricoIndividuo>().Single().Entity;
+    Check(tracked.storicoIndividuoId == history.id && history.individuo == plant.id && history.utente == user.Id
+        && history.operazioniColturali == "Ramo rimosso",
+        "Closing an intervention saves its outcome in the individual history with the authenticated author");
+    Check(await controller.Save(plant.id, interventionId, closing with { ExpectedChangedAt = tracked.dataultimamodifica }, default)
+        is ForbidResult, "A TreeManager operator cannot change a closed intervention");
+}
 Console.WriteLine(passed + " regression checks passed. No database connection was opened.");
+
+sealed class ApprovalUrlHelper : IUrlHelper
+{
+    public ActionContext ActionContext => throw new NotSupportedException();
+    public string Action(UrlActionContext context) => context.Controller == "Individui"
+        ? $"https://portal.example/uplant/Individui/Details/{new RouteValueDictionary(context.Values)["id"]}"
+        : "https://portal.example/uplant/mobile/auth/complete?culture=it-IT";
+    public string Content(string contentPath) => throw new NotSupportedException();
+    public bool IsLocalUrl(string url) => throw new NotSupportedException();
+    public string Link(string routeName, object values) => throw new NotSupportedException();
+    public string RouteUrl(UrlRouteContext context) => throw new NotSupportedException();
+}
 
 sealed class Fixture : IDisposable
 {

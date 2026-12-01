@@ -1,0 +1,123 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="LoginTitle" xml:space="preserve"><value>Sign in to UPlant</value></data>
+  <data name="Server" xml:space="preserve"><value>UPlant portal address</value></data>
+  <data name="SignIn" xml:space="preserve"><value>Sign in</value></data>
+  <data name="Cancel" xml:space="preserve"><value>Cancel</value></data>
+  <data name="BackToMenu" xml:space="preserve"><value>Back to menu</value></data>
+  <data name="MatchCode" xml:space="preserve"><value>Check this code in the browser</value></data>
+  <data name="OpenBrowser" xml:space="preserve"><value>Open browser</value></data>
+  <data name="Individual" xml:space="preserve"><value>Individual</value></data>
+  <data name="Labels" xml:space="preserve"><value>Labels</value></data>
+  <data name="Trees" xml:space="preserve"><value>Trees</value></data>
+  <data name="SignOut" xml:space="preserve"><value>Sign out of the app</value></data>
+  <data name="NoPermissions" xml:space="preserve"><value>Your profile has no access to the mobile features.</value></data>
+  <data name="InvalidServer" xml:space="preserve"><value>Enter the HTTPS address of the UPlant portal.</value></data>
+  <data name="ConfirmInBrowser" xml:space="preserve"><value>Approve the sign-in in your browser and return here.</value></data>
+  <data name="BrowserError" xml:space="preserve"><value>Unable to open the browser.</value></data>
+  <data name="ApprovalExpired" xml:space="preserve"><value>The sign-in approval expired. Sign in again.</value></data>
+  <data name="ConnectionError" xml:space="preserve"><value>Unable to reach UPlant. Try again.</value></data>
+  <data name="AccessDenied" xml:space="preserve"><value>This account is not enabled in UPlant.</value></data>
+  <data name="Cancelled" xml:space="preserve"><value>Sign-in cancelled.</value></data>
+  <data name="SessionEnded" xml:space="preserve"><value>Your session has ended. Sign in again.</value></data>
+  <data name="IndividualSearchTitle" xml:space="preserve"><value>Find an individual</value></data>
+  <data name="ScientificName" xml:space="preserve"><value>Scientific name</value></data>
+  <data name="ScientificNameExample" xml:space="preserve"><value>E.g. Quercus ilex</value></data>
+  <data name="IndividualSector" xml:space="preserve"><value>Sector</value></data>
+  <data name="IndividualCollection" xml:space="preserve"><value>Collection</value></data>
+  <data name="IndividualNumber" xml:space="preserve"><value>Individual number</value></data>
+  <data name="UnknownScientificName" xml:space="preserve"><value>Scientific name unavailable</value></data>
+  <data name="AdvancedSearch" xml:space="preserve"><value>Advanced search</value></data>
+  <data name="HideAdvancedSearch" xml:space="preserve"><value>Hide advanced search</value></data>
+  <data name="AllIndividualFilters" xml:space="preserve"><value>All</value></data>
+  <data name="SearchIndividuals" xml:space="preserve"><value>Search</value></data>
+  <data name="MoreIndividuals" xml:space="preserve"><value>Show more results</value></data>
+  <data name="LoadingIndividualFilters" xml:space="preserve"><value>Loading filters…</value></data>
+  <data name="SearchingIndividuals" xml:space="preserve"><value>Searching…</value></data>
+  <data name="EnterIndividualSearch" xml:space="preserve"><value>Enter a scientific name or choose a sector or collection.</value></data>
+  <data name="NoIndividualsFound" xml:space="preserve"><value>No individuals found.</value></data>
+  <data name="IndividualSearchError" xml:space="preserve"><value>The search could not be completed. Try again.</value></data>
+  <data name="IndividualSessionExpired" xml:space="preserve"><value>Your session has expired. Return to the home screen and sign in again.</value></data>
+  <data name="IndividualAccessDenied" xml:space="preserve"><value>Your profile does not have permission to search individuals.</value></data>
+  <data name="IndividualApiUnavailable" xml:space="preserve"><value>Mobile search is unavailable on this server. Check that the UPlant portal is up to date.</value></data>
+  <data name="PrintIndividualLabel" xml:space="preserve"><value>Print label</value></data>
+  <data name="PrintLabelUnavailable" xml:space="preserve"><value>This individual’s data cannot fit on the label or the QR link is invalid.</value></data>
+  <data name="PrintPermissionDenied" xml:space="preserve"><value>Allow UPlant to access nearby devices. On Android 11 or earlier, allow location for Bluetooth scanning.</value></data>
+  <data name="PrintBluetoothOff" xml:space="preserve"><value>Turn on Bluetooth on your phone and try again.</value></data>
+  <data name="PrintSearching" xml:space="preserve"><value>Looking for the DYMO 640CB…</value></data>
+  <data name="PrintScanError" xml:space="preserve"><value>Bluetooth scanning failed. Check Bluetooth and try again.</value></data>
+  <data name="PrintNotFound" xml:space="preserve"><value>No DYMO 640CB found. Check that it is on and near your phone. On Android 11 or earlier, also turn on location.</value></data>
+  <data name="PrintMultiplePrinters" xml:space="preserve"><value>More than one DYMO 640CB was found. Leave only the one you want to use switched on.</value></data>
+  <data name="PrintConnecting" xml:space="preserve"><value>Connecting to the DYMO 640CB…</value></data>
+  <data name="PrintConnectionError" xml:space="preserve"><value>Could not connect to the DYMO 640CB. Check whether it is already in use.</value></data>
+  <data name="PrintSending" xml:space="preserve"><value>Sending the label…</value></data>
+  <data name="PrintWaiting" xml:space="preserve"><value>Waiting for the printer to report the result…</value></data>
+  <data name="PrintInProgress" xml:space="preserve"><value>A print is already in progress.</value></data>
+  <data name="PrintComplete" xml:space="preserve"><value>Printing complete.</value></data>
+  <data name="PrintCompleteBatteryLow" xml:space="preserve"><value>Printing complete. The printer battery is low.</value></data>
+  <data name="PrintBatteryLow" xml:space="preserve"><value>The printer battery is too low to print.</value></data>
+  <data name="PrintNoTape" xml:space="preserve"><value>Insert a tape cassette.</value></data>
+  <data name="PrintCoverOpen" xml:space="preserve"><value>Close the printer cover.</value></data>
+  <data name="PrintCutterJam" xml:space="preserve"><value>The printer cutter is jammed.</value></data>
+  <data name="PrintRejected" xml:space="preserve"><value>The printer stopped the job.</value></data>
+  <data name="PrintUnconfirmed" xml:space="preserve"><value>The printer did not confirm the job. Check whether a label came out before trying again.</value></data>
+  <data name="PrintUnavailable" xml:space="preserve"><value>Bluetooth printing is unavailable. Check permissions and Bluetooth.</value></data>
+  <data name="IndividualScanQr" xml:space="preserve"><value>Scan QR</value></data>
+  <data name="IndividualScanHint" xml:space="preserve"><value>Point the camera at the individual’s label.</value></data>
+  <data name="IndividualInvalidQr" xml:space="preserve"><value>This QR code does not identify an individual on the configured portal.</value></data>
+  <data name="IndividualCameraPermission" xml:space="preserve"><value>Allow UPlant to use the camera to scan QR codes.</value></data>
+  <data name="IndividualCameraUnavailable" xml:space="preserve"><value>Camera unavailable.</value></data>
+  <data name="IndividualOpenDetails" xml:space="preserve"><value>Open record</value></data>
+  <data name="IndividualBackToSearch" xml:space="preserve"><value>Back to search</value></data>
+  <data name="IndividualAddHistory" xml:space="preserve"><value>+ History</value></data>
+  <data name="IndividualAddImage" xml:space="preserve"><value>+ Image</value></data>
+  <data name="IndividualAddDocument" xml:space="preserve"><value>+ Document</value></data>
+  <data name="IndividualRetry" xml:space="preserve"><value>Retry</value></data>
+  <data name="IndividualLoadingDetails" xml:space="preserve"><value>Loading record…</value></data>
+  <data name="IndividualIpen" xml:space="preserve"><value>IPEN</value></data>
+  <data name="IndividualPropagationDate" xml:space="preserve"><value>Propagation date</value></data>
+  <data name="IndividualNotes" xml:space="preserve"><value>Notes</value></data>
+  <data name="IndividualState" xml:space="preserve"><value>Status</value></data>
+  <data name="IndividualCondition" xml:space="preserve"><value>Condition</value></data>
+  <data name="IndividualAuthor" xml:space="preserve"><value>Author</value></data>
+  <data name="IndividualCultivation" xml:space="preserve"><value>Cultivation activities</value></data>
+  <data name="IndividualHistory" xml:space="preserve"><value>History</value></data>
+  <data name="IndividualImages" xml:space="preserve"><value>Images</value></data>
+  <data name="IndividualDocuments" xml:space="preserve"><value>Documents</value></data>
+  <data name="IndividualDescription" xml:space="preserve"><value>Description</value></data>
+  <data name="IndividualEmptyList" xml:space="preserve"><value>No entries.</value></data>
+  <data name="IndividualSave" xml:space="preserve"><value>Save</value></data>
+  <data name="IndividualHistoryRequired" xml:space="preserve"><value>Select a status and condition.</value></data>
+  <data name="IndividualFileUnavailable" xml:space="preserve"><value>The selected file could not be opened.</value></data>
+  <data name="IndividualImageCredits" xml:space="preserve"><value>Image credits</value></data>
+  <data name="IndividualSaving" xml:space="preserve"><value>Saving on the server…</value></data>
+  <data name="IndividualSaved" xml:space="preserve"><value>Saved on the server.</value></data>
+  <data name="IndividualSavedRefreshFailed" xml:space="preserve"><value>Saved on the server. Reload the record to see the change.</value></data>
+  <data name="IndividualRecordUnavailable" xml:space="preserve"><value>The individual was not found or the record is unavailable on the server.</value></data>
+  <data name="IndividualSaveRejected" xml:space="preserve"><value>Check the data, file type or file size.</value></data>
+  <data name="IndividualSaveUnconfirmed" xml:space="preserve"><value>The server did not confirm the save. Check the record before trying again.</value></data>
+  <data name="IndividualImagesUnavailable" xml:space="preserve"><value>The server does not support image processing.</value></data>
+  <data name="TreeSearchHint" xml:space="preserve"><value>Scientific name or individual number</value></data>
+  <data name="TreeUnavailable" xml:space="preserve"><value>The tree or feature is unavailable on the server.</value></data>
+  <data name="TreeInvalidFields" xml:space="preserve"><value>Complete the required fields. To close the intervention, also enter the outcome, status and condition.</value></data>
+  <data name="TreeConflict" xml:space="preserve"><value>The intervention has changed. Refresh the record before trying again.</value></data>
+  <data name="TreeOpen" xml:space="preserve"><value>Open</value></data>
+  <data name="TreeClosed" xml:space="preserve"><value>Closed</value></data>
+  <data name="TreePriority" xml:space="preserve"><value>Priority</value></data>
+  <data name="TreeOpenInterventions" xml:space="preserve"><value>Interventions</value></data>
+  <data name="TreeNoResults" xml:space="preserve"><value>No trees found.</value></data>
+  <data name="TreeReload" xml:space="preserve"><value>Refresh record</value></data>
+  <data name="TreeAddIntervention" xml:space="preserve"><value>+ Intervention</value></data>
+  <data name="TreeNoInterventions" xml:space="preserve"><value>No interventions recorded.</value></data>
+  <data name="TreeType" xml:space="preserve"><value>Intervention type</value></data>
+  <data name="TreeOpenedAt" xml:space="preserve"><value>Opened</value></data>
+  <data name="TreeProvider" xml:space="preserve"><value>Service provider</value></data>
+  <data name="TreeReason" xml:space="preserve"><value>Reason</value></data>
+  <data name="TreeOutcome" xml:space="preserve"><value>Outcome</value></data>
+  <data name="TreeEditIntervention" xml:space="preserve"><value>Edit intervention</value></data>
+  <data name="TreeMarkClosed" xml:space="preserve"><value>Intervention closed</value></data>
+</root>

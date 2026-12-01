@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="UPlant.Mobile.MainPage"
+             SafeAreaEdges="All"
+             BackgroundColor="#FFFFFF">
+    <ContentPage.Resources>
+        <Style TargetType="Label">
+            <Setter Property="TextColor" Value="#20362D" />
+            <Setter Property="FontSize" Value="16" />
+        </Style>
+        <Style TargetType="Button">
+            <Setter Property="BackgroundColor" Value="#1C4836" />
+            <Setter Property="TextColor" Value="#FFFFFF" />
+            <Setter Property="FontAttributes" Value="Bold" />
+            <Setter Property="FontSize" Value="17" />
+            <Setter Property="MinimumHeightRequest" Value="54" />
+            <Setter Property="CornerRadius" Value="12" />
+        </Style>
+        <Style x:Key="SecondaryButton" TargetType="Button">
+            <Setter Property="BackgroundColor" Value="#EAF0EA" />
+            <Setter Property="TextColor" Value="#1C4836" />
+            <Setter Property="FontAttributes" Value="Bold" />
+            <Setter Property="MinimumHeightRequest" Value="48" />
+            <Setter Property="CornerRadius" Value="12" />
+        </Style>
+        <Style x:Key="LanguageButton" TargetType="Button">
+            <Setter Property="BackgroundColor" Value="Transparent" />
+            <Setter Property="TextColor" Value="#1C4836" />
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="FontAttributes" Value="Bold" />
+            <Setter Property="MinimumHeightRequest" Value="48" />
+            <Setter Property="MinimumWidthRequest" Value="44" />
+            <Setter Property="Padding" Value="8,0" />
+            <Setter Property="CornerRadius" Value="12" />
+            <Setter Property="VisualStateManager.VisualStateGroups">
+                <VisualStateGroupList>
+                    <VisualStateGroup Name="CommonStates">
+                        <VisualState Name="Normal" />
+                        <VisualState Name="Disabled">
+                            <VisualState.Setters>
+                                <Setter Property="BackgroundColor" Value="#1C4836" />
+                                <Setter Property="TextColor" Value="#FFFFFF" />
+                            </VisualState.Setters>
+                        </VisualState>
+                    </VisualStateGroup>
+                </VisualStateGroupList>
+            </Setter>
+        </Style>
+        <Style x:Key="SectionButton" TargetType="Button">
+            <Setter Property="BackgroundColor" Value="#EAF0EA" />
+            <Setter Property="TextColor" Value="#1C4836" />
+            <Setter Property="FontAttributes" Value="Bold" />
+            <Setter Property="FontSize" Value="17" />
+            <Setter Property="MinimumHeightRequest" Value="58" />
+            <Setter Property="CornerRadius" Value="12" />
+            <Setter Property="ContentLayout" Value="Left,8" />
+        </Style>
+    </ContentPage.Resources>
+
+    <ScrollView>
+        <VerticalStackLayout Padding="24,20,24,28" Spacing="22"
+                             MaximumWidthRequest="540" HorizontalOptions="Fill">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                <HorizontalStackLayout Spacing="8" VerticalOptions="Center">
+                    <Image Source="uplant_icon" WidthRequest="42" HeightRequest="42"
+                           Aspect="AspectFit" AutomationProperties.IsInAccessibleTree="False" />
+                    <Label Text="UPlant" FontSize="26" FontAttributes="Bold" TextColor="#1C4836"
+                           VerticalOptions="Center" />
+                </HorizontalStackLayout>
+
+                <HorizontalStackLayout Grid.Column="1" Spacing="2">
+                    <Button x:Name="ItalianButton" Text="IT" SemanticProperties.Description="Italiano"
+                            Style="{StaticResource LanguageButton}" Clicked="OnItalianClicked" />
+                    <Button x:Name="EnglishButton" Text="EN" SemanticProperties.Description="English"
+                            Style="{StaticResource LanguageButton}" Clicked="OnEnglishClicked" />
+                </HorizontalStackLayout>
+            </Grid>
+
+            <VerticalStackLayout x:Name="LoginPanel" Spacing="12">
+                <Label x:Name="LoginTitle" FontSize="22" FontAttributes="Bold"
+                       SemanticProperties.HeadingLevel="Level1" />
+                <Label x:Name="ServerLabel" FontSize="14" />
+                <Entry x:Name="ServerEntry" Keyboard="Url" TextColor="#20362D"
+                       PlaceholderColor="#566B60" MinimumHeightRequest="50"
+                       IsSpellCheckEnabled="False" IsTextPredictionEnabled="False" />
+                <Button x:Name="LoginButton" Clicked="OnLoginClicked" />
+                <Button x:Name="CancelButton" Style="{StaticResource SecondaryButton}"
+                        IsVisible="False" Clicked="OnCancelClicked" />
+            </VerticalStackLayout>
+
+            <VerticalStackLayout x:Name="ProfilePanel" Spacing="10" IsVisible="False">
+                <Label x:Name="DisplayNameLabel" FontSize="18" FontAttributes="Bold" Margin="0,0,0,4"
+                       SemanticProperties.HeadingLevel="Level1" />
+                <Button x:Name="IndividualButton" Style="{StaticResource SectionButton}"
+                        ImageSource="uplant_individual" Clicked="OnIndividualClicked" />
+                <Button x:Name="LabelsButton" Style="{StaticResource SectionButton}"
+                        ImageSource="uplant_label" Clicked="OnLabelsClicked" />
+                <Button x:Name="TreesButton" Style="{StaticResource SectionButton}"
+                        ImageSource="uplant_tree" Clicked="OnTreesClicked" />
+                <Button x:Name="SignOutButton" Style="{StaticResource SecondaryButton}"
+                        HorizontalOptions="Start" Margin="0,8,0,0" Clicked="OnSignOutClicked" />
+            </VerticalStackLayout>
+
+            <Label x:Name="StatusLabel" IsVisible="False" />
+            <Label x:Name="ApprovalCodeLabel" IsVisible="False"
+                   FontSize="26" FontAttributes="Bold" CharacterSpacing="3"
+                   HorizontalTextAlignment="Center" />
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

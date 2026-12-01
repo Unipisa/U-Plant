@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
@@ -754,83 +754,8 @@ namespace UPlant.Controllers
                         return NotFound();
                     }
 
-                    var utenteCorrente = GetCurrentUserId();
-                    var chiusuraIntervento = existingIntervento.statoIntervento == false && interventiAlberi.statoIntervento == true;
-                    var riaperturaIntervento = existingIntervento.statoIntervento == true && interventiAlberi.statoIntervento == false;
-
-                    var dataUltimaModifica = interventiAlberi.dataultimamodifica ?? DateTime.Now;
-
-                    existingIntervento.priorita = interventiAlberi.priorita;
-                    existingIntervento.intervento = interventiAlberi.intervento;
-                    existingIntervento.fornitore = interventiAlberi.fornitore;
-                    existingIntervento.motivo = interventiAlberi.motivo;
-                    existingIntervento.esitointervento = interventiAlberi.esitointervento;
-                    existingIntervento.statoIntervento = interventiAlberi.statoIntervento;
-                    existingIntervento.dataultimamodifica = dataUltimaModifica;
-                    if (utenteCorrente != Guid.Empty)
-                    {
-                        existingIntervento.utenteultimamodifica = utenteCorrente;
-                    }
-
-                    if (chiusuraIntervento || existingIntervento.statoIntervento)
-                    {
-                        existingIntervento.statoIndividuo = interventiAlberi.statoIndividuo;
-                        existingIntervento.condizione = interventiAlberi.condizione;
-                    }
-
-                    var utenteIdStorico = utenteCorrente != Guid.Empty
-                        ? utenteCorrente
-                        : (existingIntervento.utenteultimamodifica != Guid.Empty
-                            ? existingIntervento.utenteultimamodifica
-                            : existingIntervento.utenteapertura);
-
-                    if (chiusuraIntervento)
-                    {
-                        var storico = new StoricoIndividuo
-                        {
-                            id = Guid.NewGuid(),
-                            individuo = existingIntervento.individuo,
-                            dataInserimento = dataUltimaModifica,
-                            statoIndividuo = existingIntervento.statoIndividuo,
-                            condizione = existingIntervento.condizione,
-                            operazioniColturali = existingIntervento.esitointervento,
-                            utente = utenteIdStorico
-                        };
-
-                        _context.StoricoIndividuo.Add(storico);
-                        existingIntervento.storicoIndividuoId = storico.id;
-                    }
-                    else if (existingIntervento.statoIntervento && existingIntervento.storicoIndividuoId.HasValue)
-                    {
-                        var storico = await _context.StoricoIndividuo
-                            .FirstOrDefaultAsync(x => x.id == existingIntervento.storicoIndividuoId.Value);
-
-                        if (storico != null)
-                        {
-                            storico.statoIndividuo = existingIntervento.statoIndividuo;
-                            storico.condizione = existingIntervento.condizione;
-                            storico.operazioniColturali = existingIntervento.esitointervento;
-                            storico.utente = utenteIdStorico;
-                            storico.dataInserimento = dataUltimaModifica;
-                        }
-                    }
-
-                    if (riaperturaIntervento)
-                    {
-                        if (existingIntervento.storicoIndividuoId.HasValue)
-                        {
-                            var storico = await _context.StoricoIndividuo
-                                .FirstOrDefaultAsync(x => x.id == existingIntervento.storicoIndividuoId.Value);
-
-                            if (storico != null)
-                            {
-                                _context.StoricoIndividuo.Remove(storico);
-                            }
-                        }
-
-                        existingIntervento.storicoIndividuoId = null;
-                    }
-
+                    await UPlant.Services.TreeInterventionChanges.ApplyAsync(_context, existingIntervento, interventiAlberi,
+                        GetCurrentUserId(), interventiAlberi.dataultimamodifica ?? DateTime.Now);
                     await _context.SaveChangesAsync();
                 }
                 catch (DbUpdateConcurrencyException)
