@@ -182,6 +182,28 @@ builder.Services.Configure<CookieAuthenticationOptions>(CookieAuthenticationDefa
     options.LogoutPath = new PathString("/Account/SignOut");
     options.ReturnUrlParameter= new PathString("/Account/LoggedOut");
 });
+builder.Services.AddSingleton<MobileLoginApprovals>();
+builder.Services.AddAuthentication().AddCookie(MobileLoginApprovals.SessionScheme, options =>
+{
+    options.Cookie.Name = "__Secure-UPlant.Mobile";
+    options.Cookie.HttpOnly = true;
+    options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+    options.Cookie.SameSite = SameSiteMode.Strict;
+    options.Cookie.Path = "/";
+    options.ExpireTimeSpan = TimeSpan.FromHours(1);
+    options.SlidingExpiration = false;
+    options.Events.OnRedirectToLogin = context =>
+    {
+        context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+        return Task.CompletedTask;
+    };
+    options.Events.OnRedirectToAccessDenied = context =>
+    {
+        context.Response.StatusCode = StatusCodes.Status403Forbidden;
+        return Task.CompletedTask;
+    };
+});
+
 builder.Services.AddControllers().AddJsonOptions(x =>
    x.JsonSerializerOptions.ReferenceHandler = ReferenceHandler.Preserve);
 //controllo il tipo di autenticazione

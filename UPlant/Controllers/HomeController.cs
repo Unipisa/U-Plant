@@ -2,6 +2,7 @@
 using Microsoft.AspNetCore.Mvc;
 using System.Diagnostics;
 using UPlant.Models.DB;
+using UPlant.Services;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Spreadsheet;
@@ -221,14 +222,7 @@ namespace UPlant.Controllers
         {
 
             var linguacorrente = _languageService.GetCurrentCulture();
-            IEnumerable<Ricercaind> listaind = (from m in _context.Ricercaind select m);
-
-          
-            if (!String.IsNullOrEmpty(specie))
-            {
-                listaind = listaind.Where(a => a.nome_scientifico.ToLower().Contains(specie.ToLower()));
-
-            }
+            IEnumerable<Ricercaind> listaind = IndividualSearch.Filter(_context.Ricercaind, specie, settore, collezione);
             if (!String.IsNullOrEmpty(progacc))
             {
                 listaind = listaind.Where(a => a.progressivoacc.Contains(progacc));
@@ -244,14 +238,6 @@ namespace UPlant.Controllers
             if (!String.IsNullOrEmpty(famiglia))
             {
                 listaind = listaind.Where(a => a.idfamiglia == new Guid(famiglia));
-            }
-            if (settore != null)
-            {
-                listaind = listaind.Where(a => a.idsettore == settore);
-            }
-            if (collezione != null)
-            {
-                listaind = listaind.Where(a => a.idcollezione == collezione);
             }
 
             DateTime dataMin = new DateTime(1543, 1, 1);
@@ -348,7 +334,7 @@ namespace UPlant.Controllers
             {
                 id = r.id,
                 progressivo = r.progressivo,
-                shortprog = r.progressivo.Substring(10, 4),
+                shortprog = IndividualSearch.LabelNumber(r),
                 ipen = r.ipen,
                 vecchioprogressivo = r.vecchioprogressivo,
                 destinazioni = r.destinazioni,
@@ -364,8 +350,7 @@ namespace UPlant.Controllers
                 nomecognome = r.nomecognome,
                 datainserimento = r.datainserimento,
                 countimg = r.numero_immagini.ToString(), //_context.ImmaginiIndividuo.Where(a => a.individuo == r.id).Count().ToString(),
-                //nomeetichetta = StaticUtils.CleanInput(r.nome_scientifico).Replace("  "," ")
-                nomeetichetta = StaticUtils.CleanInput(r.genere).Replace("  ", " ") + " " + StaticUtils.CleanInput(r.nome).Replace("  ", " "),
+                nomeetichetta = IndividualSearch.LabelName(r),
                 latitudine = coordinateById.ContainsKey(r.id) ? coordinateById[r.id].latitudine : null,
                 longitudine = coordinateById.ContainsKey(r.id) ? coordinateById[r.id].longitudine : null
             }).ToList();

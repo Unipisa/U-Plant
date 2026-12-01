@@ -1,0 +1,57 @@
+@model UPlant.Controllers.MobileAuthController.ApprovalPage
+@{
+    Layout = null;
+    var culture = System.Globalization.CultureInfo.CurrentUICulture;
+    var english = culture.TwoLetterISOLanguageName == "en";
+    var title = english ? "Sign in to UPlant Mobile" : "Accedi a UPlant Mobile";
+}
+<!doctype html>
+<html lang="@culture.TwoLetterISOLanguageName">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>@title</title>
+    <style>
+        body { margin: 0; background: #f3f6f1; color: #172e24; font: 1rem/1.5 system-ui, sans-serif; }
+        main { max-width: 32rem; margin: 3rem auto; padding: 1.5rem; }
+        button, .app-link { display: inline-block; padding: .8rem 1.2rem; background: #23543e; color: #fff; border: 0; border-radius: .5rem; font: inherit; text-decoration: none; }
+        code { font-size: 1.6rem; letter-spacing: .12em; }
+    </style>
+</head>
+<body>
+    <main>
+        <h1>@title</h1>
+        @if (Model.AppLink != null)
+        {
+            <p>@(english ? "Return to the app to complete sign-in." : "Torna all’app per completare l’accesso.")</p>
+            <a class="app-link" href="@Model.AppLink">@(english ? "Return to UPlant Mobile" : "Torna a UPlant Mobile")</a>
+        }
+        else if (Model.Approved)
+        {
+            <p>@(english ? "Sign-in approved. Return to the app to continue." : "Accesso confermato. Torna all’app per continuare.")</p>
+        }
+        else if (!Model.Enabled)
+        {
+            <p>@(english ? "This account is not enabled in UPlant." : "Questo account non è abilitato in UPlant.")</p>
+        }
+        else if (Model.Confirmed)
+        {
+            <p>@(english ? "Approval unavailable. Start a new sign-in from the app." : "Conferma non disponibile. Avvia un nuovo accesso dall’app.")</p>
+        }
+        else
+        {
+            <p>@Model.DisplayName</p>
+            <p>@(english ? "Confirm only if this code matches the one shown in the app on your phone." : "Conferma solo se questo codice coincide con quello mostrato nell’app sul tuo telefono.")</p>
+            <p><code>@Model.Challenge[..8]</code></p>
+            <form asp-controller="MobileAuth" asp-action="Confirm" asp-route-culture="@culture.Name" method="post">
+                <input type="hidden" name="challenge" value="@Model.Challenge">
+                @if (Model.ReturnToApp)
+                {
+                    <input type="hidden" name="returnToApp" value="true">
+                }
+                <button type="submit">@(english ? "Confirm sign-in" : "Conferma accesso")</button>
+            </form>
+        }
+    </main>
+</body>
+</html>

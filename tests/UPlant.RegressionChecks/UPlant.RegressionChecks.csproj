@@ -7,6 +7,7 @@
     <NuGetAudit>false</NuGetAudit>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../../UPlant.Mobile/IndividualQrLink.cs" Link="IndividualQrLink.cs" />
     <ProjectReference Include="../../UPlant/UPlant.csproj" />
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>
