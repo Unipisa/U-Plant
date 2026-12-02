@@ -825,4 +825,19 @@
   <data name="Users_RoleSelection_Help" xml:space="preserve">
     <value>{0}, {1} and {2} are mutually exclusive. {3} and {4} can be enabled for {1} or {2}; {2} users have read-only access.</value>
   </data>
+  <data name="Individuals_GravoStyle_Title" xml:space="preserve">
+    <value>GravoStyle engraving label</value>
+  </data>
+  <data name="Individuals_GravoStyle_Help" xml:space="preserve">
+    <value>Open the plate template in GravoStyle and load the file from Variables → Import. Start at line 0 and use a semicolon as the separator. For files ending in -pipe, use the vertical bar (|).</value>
+  </data>
+  <data name="Individuals_GravoStyle_Parentheses" xml:space="preserve">
+    <value>Add parentheses around the biogeographic kingdom</value>
+  </data>
+  <data name="Individuals_GravoStyle_Download" xml:space="preserve">
+    <value>Download GravoStyle data (.txt)</value>
+  </data>
+  <data name="Individuals_GravoStyle_InvalidSeparator" xml:space="preserve">
+    <value>The data contains both GravoStyle separators, the semicolon and the vertical bar. Check the species record.</value>
+  </data>
 </root>
