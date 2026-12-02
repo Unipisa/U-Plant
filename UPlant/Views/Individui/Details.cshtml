@@ -50,7 +50,24 @@
 
 </p>
 
-
+@if (!string.IsNullOrWhiteSpace(Model.accessioneNavigation?.specieNavigation?.nome_scientifico))
+{
+    <details class="mb-3">
+        <summary class="text-primary">@language.Getkey("Individuals_GravoStyle_Title")</summary>
+        <form asp-action="EsportaGravoStyle" method="get" class="mt-2">
+            <input type="hidden" name="id" value="@Model.id" />
+            <p class="mb-2">@language.Getkey("Individuals_GravoStyle_Help")</p>
+            <div class="form-check mb-2">
+                <input class="form-check-input" type="checkbox" name="regnoTraParentesi" id="gravostyle-parentheses" value="true" />
+                <label class="form-check-label" for="gravostyle-parentheses">@language.Getkey("Individuals_GravoStyle_Parentheses")</label>
+            </div>
+            <button type="submit" class="btn btn-warning">
+                <i class="fa-solid fa-file-arrow-down text-white mr-1" aria-hidden="true"></i>
+                @language.Getkey("Individuals_GravoStyle_Download")
+            </button>
+        </form>
+    </details>
+}
 
 <div class="col-xs-12">
         <div class="card card-outline card-primary">

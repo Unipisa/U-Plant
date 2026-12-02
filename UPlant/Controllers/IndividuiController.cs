@@ -14,6 +14,7 @@ using Microsoft.AspNetCore.Http;
 using System.Drawing;
 using System.IO;
 using System.Globalization;
+using System.Text;
 using Image = System.Drawing.Image;
 
 namespace UPlant.Controllers
@@ -117,6 +118,73 @@ namespace UPlant.Controllers
 
             return View(individui);
         }
+
+        [HttpGet]
+        [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+        public async Task<IActionResult> EsportaGravoStyle(Guid id, bool regnoTraParentesi, CancellationToken cancellationToken)
+        {
+            var username = UPlant.Services.UserIdentityHelper.GetUsername(User);
+            if (id == Guid.Empty || string.IsNullOrEmpty(username))
+            {
+                return NotFound();
+            }
+
+            var dati = await _context.Individui.AsNoTracking()
+                .Where(i => i.id == id && _context.Users.Any(u =>
+                    u.UnipiUserName == username && u.IsEnabled &&
+                    u.Organizzazione == i.accessioneNavigation.organizzazione))
+                .Select(i => i.accessioneNavigation.specieNavigation)
+                .Where(s => s != null)
+                .Select(s => new
+                {
+                    NomeScientifico = s.nome_scientifico,
+                    NomeComune = s.nome_comune,
+                    Famiglia = s.genereNavigation.famigliaNavigation.descrizione,
+                    Areale = s.arealeNavigation == null ? null : s.arealeNavigation.descrizione,
+                    Regno = s.regnoNavigation == null ? null : s.regnoNavigation.descrizione
+                })
+                .FirstOrDefaultAsync(cancellationToken);
+
+            if (dati == null || string.IsNullOrWhiteSpace(dati.NomeScientifico))
+            {
+                return NotFound();
+            }
+
+            var regno = CampoGravoStyle(dati.Regno);
+            if (regnoTraParentesi && regno.Length > 0 && !(regno.StartsWith('(') && regno.EndsWith(')')))
+            {
+                regno = $"({regno})";
+            }
+
+            // GravoStyle estrae le liste per posizione, quindi va mantenuta anche una colonna vuota.
+            string[] campi =
+            [
+                CampoGravoStyle(dati.NomeScientifico), CampoGravoStyle(dati.NomeComune),
+                CampoGravoStyle(dati.Famiglia), CampoGravoStyle(dati.Areale), regno
+            ];
+            // Le virgole fanno parte di alcune descrizioni di areali e regni.
+            var separatore = campi.Any(campo => campo.Contains(';')) ? '|' : ';';
+            if (campi.Any(campo => campo.Contains(separatore)))
+            {
+                return UnprocessableEntity(_languageService.Getkey("Individuals_GravoStyle_InvalidSeparator").Value);
+            }
+
+            var utf8 = new UTF8Encoding(encoderShouldEmitUTF8Identifier: true);
+            byte[] contenuto = [.. utf8.GetPreamble(), .. utf8.GetBytes(string.Join(separatore, campi))];
+            const string caratteriNonValidi = "<>:\"/\\|?*";
+            var nomeFile = string.Concat(campi[0].Select(c =>
+                char.IsControl(c) || caratteriNonValidi.Contains(c) ? '_' : c)).TrimEnd(' ', '.');
+            if (nomeFile.Length == 0)
+            {
+                nomeFile = $"gravostyle-{id:N}";
+            }
+
+            var suffisso = separatore == '|' ? "-pipe" : "";
+            return File(contenuto, "text/plain; charset=utf-8", $"{nomeFile}{suffisso}.txt");
+        }
+
+        private static string CampoGravoStyle(string valore) =>
+            valore == null ? "" : string.Join(' ', valore.Split((char[])null, StringSplitOptions.RemoveEmptyEntries));
 
         public ActionResult UploadDoc(Guid? id, string tipo)
         {

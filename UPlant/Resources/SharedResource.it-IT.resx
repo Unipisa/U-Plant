@@ -825,4 +825,19 @@
   <data name="Users_RoleSelection_Help" xml:space="preserve">
     <value>{0}, {1} e {2} sono alternativi. {3} e {4} sono selezionabili con {1} o {2}; per {2} consentono solo la consultazione.</value>
   </data>
+  <data name="Individuals_GravoStyle_Title" xml:space="preserve">
+    <value>Cartellino GravoStyle</value>
+  </data>
+  <data name="Individuals_GravoStyle_Help" xml:space="preserve">
+    <value>Apri il modello della targa in GravoStyle e carica il file da Variabili → Importa. Usa la riga iniziale 0 e il punto e virgola come separatore. Per i file con suffisso -pipe usa la barra verticale (|).</value>
+  </data>
+  <data name="Individuals_GravoStyle_Parentheses" xml:space="preserve">
+    <value>Aggiungi le parentesi al regno biogeografico</value>
+  </data>
+  <data name="Individuals_GravoStyle_Download" xml:space="preserve">
+    <value>Scarica i dati per GravoStyle (.txt)</value>
+  </data>
+  <data name="Individuals_GravoStyle_InvalidSeparator" xml:space="preserve">
+    <value>I dati contengono entrambi i separatori di GravoStyle, il punto e virgola e la barra verticale. Controlla i valori nella scheda della specie.</value>
+  </data>
 </root>

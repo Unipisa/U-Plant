@@ -141,7 +141,7 @@
                         @foreach (var item in results)
                         {
                             <tr>
-                                <td>
+                                <td class="text-nowrap">
                                     <a asp-action="Details" asp-controller="Individui" asp-route-id="@item.id" asp-route-tipo="ricerca">
                                         <span class="btn btn-primary btn-xs" title="@language.Getkey("Global_Detail") @language.Getkey("Global_Individual")">
                                             <i class="fa-solid fa-search"></i>
@@ -154,6 +154,14 @@
                                                 data-label-url="@Url.Action("Details", "Individui", new { id = item.id }, Context.Request.Scheme)">
                                             <i class="fa-solid fa-print"></i>
                                         </button>
+                                        @if (!string.IsNullOrWhiteSpace(item.nome_scientifico))
+                                        {
+                                            <a asp-controller="Individui" asp-action="EsportaGravoStyle" asp-route-id="@item.id"
+                                               class="btn btn-warning btn-xs" title="@language.Getkey("Individuals_GravoStyle_Download")"
+                                               aria-label="@language.Getkey("Individuals_GravoStyle_Download")">
+                                                <i class="fa-solid fa-file-arrow-down text-white" aria-hidden="true"></i>
+                                            </a>
+                                        }
                                     }
                                 </td>
                                 <td>@Html.DisplayFor(modelItem => item.progressivo)</td>
