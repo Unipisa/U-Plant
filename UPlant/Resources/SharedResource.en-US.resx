@@ -412,7 +412,7 @@
     <value>Return To The Individual</value>
   </data>
   <data name="Global_Return_To_Parent_Accession" xml:space="preserve">
-    <value>Return To Parent Accession</value>
+    <value>Return To Accession</value>
   </data>
   <data name="Accession_Details_1" xml:space="preserve">
     <value>List of Individuals</value>
