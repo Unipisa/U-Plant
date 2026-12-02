@@ -365,6 +365,35 @@ using (var fixture = new Fixture())
     Check(result is ViewResult && !controller.ModelState.IsValid && fixture.Db.SaveCalls == 0,
         "Collection creation refuses an unknown sector before saving");
 }
+using (var fixture = new Fixture())
+{
+    var accession = ((QuerySet<Accessioni>)fixture.Db.Accessioni).Rows.Single();
+    var species = accession.specieNavigation;
+    species.nome_scientifico = "Achillea clypeolata Sm.";
+    species.genereNavigation = new Generi { famigliaNavigation = new Famiglie { descrizione = "Asteraceae" } };
+    species.arealeNavigation = new Areali { descrizione = "Angola, Namibia" };
+    species.regnoNavigation = new Regni { descrizione = "Olartico" };
+    var individual = new Individui { id = Guid.NewGuid(), accessioneNavigation = accession };
+    ((QuerySet<Individui>)fixture.Db.Individui).Rows.Add(individual);
+    var controller = fixture.Individual();
+
+    Check(await controller.EsportaGravoStyle(individual.id, true, default) is FileContentResult file
+        && file.FileDownloadName == "Achillea clypeolata Sm.txt"
+        && Encoding.UTF8.GetString(file.FileContents) == "\uFEFFAchillea clypeolata Sm.;;Asteraceae;Angola, Namibia;(Olartico)",
+        "GravoStyle export writes a UTF-8 data row, retaining empty fields and commas in values");
+
+    species.arealeNavigation.descrizione = "Angola; Namibia";
+    species.nome_scientifico = "Achillea clypeolata Sm. / aff.";
+    Check(await controller.EsportaGravoStyle(individual.id, false, default) is FileContentResult pipe
+        && pipe.FileDownloadName == "Achillea clypeolata Sm. _ aff-pipe.txt"
+        && Encoding.UTF8.GetString(pipe.FileContents) == "\uFEFFAchillea clypeolata Sm. / aff.||Asteraceae|Angola; Namibia|Olartico",
+        "GravoStyle export sanitizes the filename and preserves punctuation and the optional parentheses in the data");
+
+    accession.organizzazione = Guid.NewGuid();
+    Check(await controller.EsportaGravoStyle(individual.id, false, default) is NotFoundResult,
+        "GravoStyle export is scoped to the user's organization");
+}
+
 var qrBase = new Uri("https://portal.example/uplant/");
 var qrId = Guid.NewGuid();
 Check(IndividualQrLink.TryParse(qrBase, $"https://portal.example/uplant/Individui/Details/{qrId}", out var readId)
