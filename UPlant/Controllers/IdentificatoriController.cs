@@ -49,8 +49,6 @@ namespace UPlant.Controllers
         public IActionResult Create()
         {
             string username = UPlant.Services.UserIdentityHelper.GetUsername(User);
-            var oggettoutente = _context.Users.Where(a => a.UnipiUserName == username);
-            ViewData["organizzazione"] = new SelectList(_context.Organizzazioni.OrderBy(x => x.descrizione), "id", "descrizione", oggettoutente.Select(x => x.Organizzazione).FirstOrDefault());
             ViewData["tipoIdentificatore"] = new SelectList(_context.TipoIdentificatore, "id", "descrizione");
             return View();
         }
@@ -60,8 +58,18 @@ namespace UPlant.Controllers
         // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Create([Bind("id,organizzazione,nominativo,nominativo_en,tipoIdentificatore,attivo")] Identificatori identificatori)
+        public async Task<IActionResult> Create([Bind("id,nominativo,nominativo_en,tipoIdentificatore,attivo")] Identificatori identificatori)
         {
+            var defaultOrganizationId = await _context.GetDefaultOrganizationIdAsync();
+            if (defaultOrganizationId.HasValue)
+            {
+                identificatori.organizzazione = defaultOrganizationId.Value;
+            }
+            else
+            {
+                ModelState.AddModelError(string.Empty, Entities.MissingDefaultOrganization);
+            }
+
             if (ModelState.IsValid)
             {
                 identificatori.id = Guid.NewGuid();
@@ -69,7 +77,6 @@ namespace UPlant.Controllers
                 await _context.SaveChangesAsync();
                 return RedirectToAction(nameof(Index));
             }
-            ViewData["organizzazione"] = new SelectList(_context.Organizzazioni, "id", "descrizione", identificatori.organizzazione);
             ViewData["TipoIdentificatore"] = new SelectList(_context.TipoIdentificatore, "id", "descrizione", identificatori.tipoIdentificatore);
             return View(identificatori);
         }
@@ -87,7 +94,6 @@ namespace UPlant.Controllers
             {
                 return NotFound();
             }
-            ViewData["organizzazione"] = new SelectList(_context.Organizzazioni, "id", "descrizione", identificatori.organizzazione);
             ViewData["tipoIdentificatore"] = new SelectList(_context.TipoIdentificatore, "id", "descrizione", identificatori.tipoIdentificatore);
             return View(identificatori);
         }
@@ -97,7 +103,7 @@ namespace UPlant.Controllers
         // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Edit(Guid id, [Bind("id,organizzazione,nominativo,nominativo_en,tipoIdentificatore,attivo")] Identificatori identificatori)
+        public async Task<IActionResult> Edit(Guid id, [Bind("id,nominativo,nominativo_en,tipoIdentificatore,attivo")] Identificatori identificatori)
         {
             if (id != identificatori.id)
             {
@@ -109,6 +115,7 @@ namespace UPlant.Controllers
                 try
                 {
                     _context.Update(identificatori);
+                    _context.Entry(identificatori).Property(item => item.organizzazione).IsModified = false;
                     await _context.SaveChangesAsync();
                 }
                 catch (DbUpdateConcurrencyException)
@@ -124,7 +131,6 @@ namespace UPlant.Controllers
                 }
                 return RedirectToAction(nameof(Index));
             }
-            ViewData["organizzazione"] = new SelectList(_context.Organizzazioni, "id", "descrizione", identificatori.organizzazione);
             ViewData["tipoIdentificatore"] = new SelectList(_context.TipoIdentificatore, "id", "descrizione", identificatori.tipoIdentificatore);
             return View(identificatori);
         }

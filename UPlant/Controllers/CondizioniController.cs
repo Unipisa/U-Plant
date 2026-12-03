@@ -47,9 +47,6 @@ namespace UPlant.Controllers
         // GET: Condizioni/Create
         public IActionResult Create()
         {
-            string username = UPlant.Services.UserIdentityHelper.GetUsername(User);
-            var oggettoutente = _context.Users.Where(a => a.UnipiUserName == username);
-            ViewData["organizzazione"] = new SelectList(_context.Organizzazioni.OrderBy(x => x.descrizione), "id", "descrizione", oggettoutente.Select(x => x.Organizzazione).FirstOrDefault());
             var ultimo = _context.Condizioni.Max(x => (int?)x.ordinamento);
             ViewData["ordinesuccessivo"] = StaticUtils.GeneraSuccessivo(ultimo);
             return View();
@@ -60,8 +57,18 @@ namespace UPlant.Controllers
         // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Create([Bind("id,condizione,descrizione_en,ordinamento,organizzazione")] Condizioni condizioni)
+        public async Task<IActionResult> Create([Bind("id,condizione,descrizione_en,ordinamento")] Condizioni condizioni)
         {
+            var defaultOrganizationId = await _context.GetDefaultOrganizationIdAsync();
+            if (defaultOrganizationId.HasValue)
+            {
+                condizioni.organizzazione = defaultOrganizationId.Value;
+            }
+            else
+            {
+                ModelState.AddModelError(string.Empty, Entities.MissingDefaultOrganization);
+            }
+
             if (ModelState.IsValid)
             {
                 condizioni.id = Guid.NewGuid();
@@ -69,7 +76,6 @@ namespace UPlant.Controllers
                 await _context.SaveChangesAsync();
                 return RedirectToAction(nameof(Index));
             }
-            ViewData["organizzazione"] = new SelectList(_context.Organizzazioni.OrderBy(x => x.descrizione), "id", "descrizione", condizioni.organizzazione);
             return View(condizioni);
         }
 
@@ -86,7 +92,6 @@ namespace UPlant.Controllers
             {
                 return NotFound();
             }
-            ViewData["organizzazione"] = new SelectList(_context.Organizzazioni.OrderBy(x => x.descrizione), "id", "descrizione", condizioni.organizzazione);
             return View(condizioni);
         }
 
@@ -95,7 +100,7 @@ namespace UPlant.Controllers
         // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Edit(Guid id, [Bind("id,condizione,descrizione_en,ordinamento,organizzazione")] Condizioni condizioni)
+        public async Task<IActionResult> Edit(Guid id, [Bind("id,condizione,descrizione_en,ordinamento")] Condizioni condizioni)
         {
             if (id != condizioni.id)
             {
@@ -107,6 +112,7 @@ namespace UPlant.Controllers
                 try
                 {
                     _context.Update(condizioni);
+                    _context.Entry(condizioni).Property(item => item.organizzazione).IsModified = false;
                     await _context.SaveChangesAsync();
                 }
                 catch (DbUpdateConcurrencyException)
@@ -122,7 +128,6 @@ namespace UPlant.Controllers
                 }
                 return RedirectToAction(nameof(Index));
             }
-            ViewData["organizzazione"] = new SelectList(_context.Organizzazioni.OrderBy(x => x.descrizione), "id", "descrizione", condizioni.organizzazione);
             return View(condizioni);
         }
 

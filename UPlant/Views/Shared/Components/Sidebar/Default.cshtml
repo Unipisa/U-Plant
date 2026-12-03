@@ -35,6 +35,7 @@
 
             var isSuperUser = !string.IsNullOrWhiteSpace(cognome)
                 && string.Equals(cognome, "PICCONI", StringComparison.OrdinalIgnoreCase);
+            var isDeveloper = UPlant.Services.DeveloperAccount.IsAuthorized(User, AppSettings.Value.DeveloperUsername);
 
             var canAccessDiscoverTools = User.IsInRole("Administrator") || ((User.IsInRole("Operator") || User.IsInRole("Reader")) && User.IsInRole("Discover"));
             var canAccessTreeModule = User.IsInRole("Administrator") || User.IsInRole("Operator") || (User.IsInRole("Reader") && User.IsInRole("TreeManager"));
@@ -500,7 +501,7 @@
 
 
                         }
-                        @if (isSuperUser)
+                        @if (isSuperUser || isDeveloper)
                         {
                             <li class="nav-item has-treeview">
                                 <a href="#" class="nav-link">
@@ -508,6 +509,8 @@
                                     <p class="text-xs-right">@language.Getkey("Global_SuperAdmin")</p><i class="right fa fa-angle-left"></i>
                                 </a>
                                 <ul class="nav nav-treeview">
+                                    @if (isSuperUser)
+                                    {
                                     <li class="nav-item">
                                         <a asp-action="ElencoNomi" asp-controller="Specie" class="nav-link ">
                                             <span>
@@ -529,6 +532,9 @@
                                             </span>
                                         </a>
                                     </li>
+                                    }
+                                    @if (isDeveloper)
+                                    {
                                     <li class="nav-item">
                                         <a asp-action="Index" asp-controller="Organizzazioni" class="nav-link ">
                                             <span title="Organizzazioni">
@@ -536,6 +542,7 @@
                                             </span>
                                         </a>
                                     </li>
+                                    }
                                 </ul>
                             </li>
                         }

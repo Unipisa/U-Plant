@@ -36,9 +36,6 @@
             <th>
                             @language.Getkey("Global_Enabled")
             </th>
-            <th>
-                            @language.Getkey("Global_Organization")
-            </th>
             <th></th>
         </tr>
     </thead>
@@ -61,9 +58,6 @@
                                     <span> @language.Getkey("Global_No") </span>
                                 }
                 
-            </td>
-            <td>
-                @Html.DisplayFor(modelItem => item.organizzazioneNavigation.descrizione)
             </td>
             <td>
                 @if (User.IsInRole("Administrator"))

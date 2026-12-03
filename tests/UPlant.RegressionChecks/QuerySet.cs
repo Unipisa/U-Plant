@@ -66,8 +66,9 @@ sealed class CheckContext : Entities
     public Type[] SavedTypes { get; private set; } = [];
 
     // Query sets are in memory; the relational provider is used only for graph metadata.
-    public CheckContext() : base(new DbContextOptionsBuilder<Entities>()
-        .UseSqlServer("Server=unused;Database=unused;Integrated Security=true").Options)
+    public CheckContext(Microsoft.Extensions.Options.IOptions<UPlant.Models.AppSettings> settings = null)
+        : base(new DbContextOptionsBuilder<Entities>()
+            .UseSqlServer("Server=unused;Database=unused;Integrated Security=true").Options, settings)
     {
         foreach (var property in typeof(Entities).GetProperties()
             .Where(x => x.CanWrite && x.PropertyType.IsGenericType && x.PropertyType.GetGenericTypeDefinition() == typeof(DbSet<>)))
