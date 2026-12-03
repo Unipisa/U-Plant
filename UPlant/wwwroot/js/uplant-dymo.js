@@ -7,6 +7,8 @@
     const copiesInput = document.getElementById('dymo-label-copies');
     const printButton = document.getElementById('dymo-label-print');
     const refreshButton = document.getElementById('dymo-label-refresh');
+    const bluetoothButton = document.getElementById('dymo-label-bluetooth');
+    const ticketForm = document.getElementById('dymo-bluetooth-ticket');
     const preview = document.getElementById('dymo-label-preview');
     const image = document.getElementById('dymo-label-image');
     const status = document.getElementById('dymo-label-status');
@@ -32,6 +34,66 @@
 
     function showDialog() {
         return modal.dataset.showDialog !== 'false';
+    }
+
+    async function openBluetoothPrinting(data, count) {
+        const url = new URL(data.labelUrl, document.baseURI);
+        if (url.protocol !== 'https:' || url.origin !== window.location.origin || url.username || url.password) {
+            throw new Error('Il collegamento dell’individuo deve appartenere a questo portale HTTPS.');
+        }
+        const clean = function (value) { return String(value || '').replace(/\s+/g, ' ').trim(); };
+        const fields = new FormData(ticketForm);
+        fields.set('name', clean(data.labelName));
+        fields.set('ipen', clean(data.labelIpen));
+        fields.set('number', clean(data.labelProgressivo));
+        fields.set('url', url.href);
+        fields.set('copies', String(count));
+        const response = await fetch(ticketForm.action, { method: 'POST', body: fields, credentials: 'same-origin',
+            headers: { Accept: 'application/json' } });
+        if (!response.ok || response.redirected) throw new Error('UPlant non ha autorizzato la stampa Bluetooth.');
+        const { ticket } = await response.json();
+        if (typeof ticket !== 'string' || !/^[A-Za-z0-9_-]{43}$/.test(ticket)) {
+            throw new Error('UPlant ha restituito una richiesta di stampa non valida.');
+        }
+        window.location.href = 'uplant-dymo://print/v2/' + ticket;
+    }
+
+    async function printBluetooth(data, button) {
+        if (printing) return;
+        printing = true;
+        button.disabled = true;
+        try {
+            await openBluetoothPrinting(data, showDialog() ? copies(copiesInput.value) : 1);
+            if (showDialog()) window.jQuery(modal).modal('hide');
+            printFeedback('Richiesta di stampa Bluetooth aperta su Windows.', 'info', true);
+        } catch (error) {
+            const text = error.message || String(error);
+            if (showDialog()) message(text, true);
+            else printFeedback(text, 'danger', true);
+        } finally {
+            printing = false;
+            button.disabled = false;
+        }
+    }
+
+    if (ticketForm) {
+        document.addEventListener('click', function (event) {
+            const button = event.target.closest('[data-uplant-label]');
+            if (!button || printing) return;
+            event.preventDefault();
+            if (!showDialog()) {
+                printBluetooth({ ...button.dataset }, button);
+                return;
+            }
+            pendingData = { ...button.dataset };
+            copiesInput.value = '1';
+            message('');
+            window.jQuery(modal).modal('show');
+        });
+        bluetoothButton.addEventListener('click', function () {
+            if (pendingData) printBluetooth(pendingData, bluetoothButton);
+        });
+        return;
     }
 
     function selectDirectPrinter(printers) {

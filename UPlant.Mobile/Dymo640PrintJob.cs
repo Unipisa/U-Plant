@@ -11,8 +11,10 @@ internal static class Dymo640PrintJob
     private const byte Escape = 0x1B;
     private const ushort FrameMarker = 0x1234;
 
-    public static IEnumerable<byte[]> Encode(int columns, byte[] raster)
+    public static IEnumerable<byte[]> Encode(int columns, byte[] raster, int copies = 1)
     {
+        ArgumentOutOfRangeException.ThrowIfLessThan(copies, 1);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(copies, 20);
         if (columns is < 150 or > MaxColumns || raster.Length != columns * BytesPerColumn)
         {
             throw new ArgumentException($"Expected 150–{MaxColumns} columns of 128 monochrome dots.", nameof(raster));
@@ -24,7 +26,7 @@ internal static class Dymo640PrintJob
         byte[] body =
         [
             Escape, (byte)'s', 0x9A, 0x02, 0, 0,
-            Escape, (byte)'#', 1,
+            Escape, (byte)'#', (byte)copies,
             .. rasterCommand, .. raster,
             Escape, (byte)'p', (byte)'0',
             Escape, (byte)'A',

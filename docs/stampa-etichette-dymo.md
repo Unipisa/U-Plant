@@ -1,5 +1,30 @@
 # Stampa etichette con DYMO LabelManager Executive 640CB
 
+## Stampa Bluetooth su Windows
+
+Il programma `UPlant.Dymo.Windows` riceve l’etichetta dal portale e stampa via Bluetooth LE sulla 640CB con nastro da 24 mm. Per questa modalità serve il programma UPlant, senza DYMO Connect. Sul PC è necessaria una versione di Windows con Bluetooth LE e compatibile con il pacchetto pubblicato.
+
+1. Pubblica il programma Windows, oppure usa il pacchetto già compilato. Per un PC Windows x64 puoi creare un pacchetto con il runtime incluso.
+
+   ```powershell
+   dotnet publish UPlant.Dymo.Windows -c Release -r win-x64 --self-contained true
+   ```
+
+2. Copia l’intera cartella pubblicata nella posizione definitiva. Dalla stessa cartella, registra il collegamento per il tuo utente Windows con l’indirizzo HTTPS del portale, incluso il suo percorso se presente.
+
+   ```powershell
+   .\Register-UPlantDymo.ps1 -PortalUrl 'https://uplant.example.org/'
+   ```
+
+3. Sul server UPlant, imposta `AppSettings:LabelPrinting:BluetoothOnWindows` a `true` e pubblica il portale aggiornato. Con `ShowDialog: false`, **Stampa etichetta** invia direttamente una copia via Bluetooth. Con `ShowDialog: true`, scegli da 1 a 20 copie e premi **Stampa**. Se Windows rileva più 640CB, il programma ti chiede quale usare.
+4. Consenti al browser di aprire il programma Windows. Il browser può chiedere questo consenso al primo avvio. Il programma riceve dal portale una richiesta valida per un solo utilizzo. Se qualcosa va storto, mostra una finestra di errore.
+
+Per la stampa diretta lascia accesa solo la 640CB da usare. Per rimuovere la registrazione, esegui lo stesso script con lo stesso indirizzo e aggiungi `-Unregister`.
+
+Aggiorna il programma Windows e il portale insieme. Le richieste di stampa scadono dopo un minuto e sono conservate in memoria sul server. L’emissione e il ritiro devono passare per la stessa istanza UPlant.
+
+## Stampa USB
+
 UPlant usa il framework JavaScript DYMO Connect incluso nel progetto. Sul PC
 che apre il browser servono DYMO Connect Desktop, il servizio web locale attivo
 e la 640CB collegata via USB. La stampante non deve essere collegata al server.

@@ -183,6 +183,7 @@ builder.Services.Configure<CookieAuthenticationOptions>(CookieAuthenticationDefa
     options.ReturnUrlParameter= new PathString("/Account/LoggedOut");
 });
 builder.Services.AddSingleton<MobileLoginApprovals>();
+builder.Services.AddSingleton<DymoPrintTickets>();
 builder.Services.AddAuthentication().AddCookie(MobileLoginApprovals.SessionScheme, options =>
 {
     options.Cookie.Name = "__Secure-UPlant.Mobile";

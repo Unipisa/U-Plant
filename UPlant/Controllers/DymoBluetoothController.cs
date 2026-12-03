@@ -1,0 +1,53 @@
+using System.Text.Json;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Options;
+using UPlant.Models;
+using UPlant.Services;
+
+namespace UPlant.Controllers;
+
+[Route("dymo/bluetooth")]
+[ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+public sealed class DymoBluetoothController(DymoPrintTickets tickets, IOptions<AppSettings> settings) : ControllerBase
+{
+    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
+
+    [HttpPost("ticket")]
+    [Authorize(Roles = "Administrator,Operator,TreeKeeper,Discover,Seminum,Utility")]
+    [ValidateAntiForgeryToken]
+    public IActionResult Issue([FromForm] string name, [FromForm] string ipen, [FromForm] string number,
+        [FromForm] string url, [FromForm] int copies = 1)
+    {
+        var printing = settings.Value.LabelPrinting;
+        if (printing?.BluetoothOnWindows != true) return NotFound();
+        if (!ModelState.IsValid || (printing.ShowDialog && copies is < 1 or > 20)) return BadRequest();
+        name ??= "";
+        ipen ??= "";
+        number ??= "";
+        if (!Valid(name, 240) || !Valid(ipen, 120) || !Valid(number, 80)
+            || url is not { Length: <= 2048 } || !Uri.TryCreate(url, UriKind.Absolute, out var address)
+            || address.Scheme != "https" || address.UserInfo.Length != 0 || address.Fragment.Length != 0
+            || !Uri.TryCreate("https://" + Request.Host.Value, UriKind.Absolute, out var portal)
+            || !address.GetLeftPart(UriPartial.Authority).Equals(portal.GetLeftPart(UriPartial.Authority),
+                StringComparison.OrdinalIgnoreCase))
+            return BadRequest();
+
+        var label = new DymoTicketLabel(name, ipen, number, address.AbsoluteUri,
+            printing.ShowDialog ? copies : 1, printing.ShowDialog);
+        return new JsonResult(new { ticket = tickets.Issue(label) }, JsonOptions);
+    }
+
+    [HttpPost("redeem")]
+    [AllowAnonymous]
+    public IActionResult Redeem([FromBody] TicketInput input)
+    {
+        if (settings.Value.LabelPrinting?.BluetoothOnWindows != true) return NotFound();
+        var label = tickets.Redeem(input?.Ticket);
+        return label == null ? NotFound() : new JsonResult(label, JsonOptions);
+    }
+
+    private static bool Valid(string value, int max) => value.Length <= max && !value.Any(char.IsControl);
+
+    public sealed record TicketInput(string Ticket);
+}
