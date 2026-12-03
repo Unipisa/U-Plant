@@ -36,7 +36,7 @@
         return modal.dataset.showDialog !== 'false';
     }
 
-    async function openBluetoothPrinting(data) {
+    async function openBluetoothPrinting(data, count) {
         const url = new URL(data.labelUrl, document.baseURI);
         if (url.protocol !== 'https:' || url.origin !== window.location.origin || url.username || url.password) {
             throw new Error('Il collegamento dell’individuo deve appartenere a questo portale HTTPS.');
@@ -47,6 +47,7 @@
         fields.set('ipen', clean(data.labelIpen));
         fields.set('number', clean(data.labelProgressivo));
         fields.set('url', url.href);
+        fields.set('copies', String(count));
         const response = await fetch(ticketForm.action, { method: 'POST', body: fields, credentials: 'same-origin',
             headers: { Accept: 'application/json' } });
         if (!response.ok || response.redirected) throw new Error('UPlant non ha autorizzato la stampa Bluetooth.');
@@ -62,7 +63,7 @@
         printing = true;
         button.disabled = true;
         try {
-            await openBluetoothPrinting(data);
+            await openBluetoothPrinting(data, showDialog() ? copies(copiesInput.value) : 1);
             if (showDialog()) window.jQuery(modal).modal('hide');
             printFeedback('Richiesta di stampa Bluetooth aperta su Windows.', 'info', true);
         } catch (error) {
@@ -85,6 +86,7 @@
                 return;
             }
             pendingData = { ...button.dataset };
+            copiesInput.value = '1';
             message('');
             window.jQuery(modal).modal('show');
         });

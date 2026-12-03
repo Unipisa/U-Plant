@@ -51,7 +51,7 @@ internal static class WindowsDymo640
         }
     }
 
-    public static async Task PrintAsync(Printer target, byte[][] packets, Action onSend, Action<string> progress)
+    public static async Task PrintAsync(Printer target, byte[][] packets, Action onSend, Action<string> progress, int copies = 1)
     {
         using var device = await BluetoothLEDevice.FromBluetoothAddressAsync(target.Address, target.AddressType)
             .AsTask().WaitAsync(OperationTimeout) ?? throw new IOException("Windows non riesce ad aprire la stampante Bluetooth.");
@@ -83,7 +83,7 @@ internal static class WindowsDymo640
             }
 
             progress("Dati inviati. Attendo la conferma dalla stampante…");
-            var status = await result.Task.WaitAsync(TimeSpan.FromSeconds(20));
+            var status = await result.Task.WaitAsync(TimeSpan.FromSeconds(20 + 15 * (copies - 1)));
             if (status is not (0 or 3))
             {
                 throw new IOException(status switch

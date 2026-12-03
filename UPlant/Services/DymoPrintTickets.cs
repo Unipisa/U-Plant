@@ -32,4 +32,5 @@ public sealed class DymoPrintTickets : IDisposable
     public void Dispose() => _tickets.Dispose();
 }
 
-public sealed record DymoTicketLabel(string Name, string Ipen, string Number, string Url);
+public sealed record DymoTicketLabel(string Name, string Ipen, string Number, string Url, int Copies = 1,
+    bool AllowPrinterSelection = false);

@@ -46,7 +46,7 @@ internal static class WindowsLabel
         for (var y = 0; y < height; y++)
             if (image.GetPixel(x, y).R < 128)
                 raster[x * (height / 8) + (height - 1 - y) / 8] |= (byte)(0x80 >> (y % 8));
-        return Dymo640PrintJob.Encode(width, raster).ToArray();
+        return Dymo640PrintJob.Encode(width, raster, label.Copies).ToArray();
     }
 
     private static BitMatrix CreateQr(string url)

@@ -18,17 +18,20 @@
                 <button type="button" class="close" data-dismiss="modal" aria-label="Chiudi"><span aria-hidden="true">&times;</span></button>
             </div>
             <div class="modal-body">
-                <p id="dymo-label-format">@(printing.BluetoothOnWindows ? "DYMO 640CB · Bluetooth · Una copia" : "Selezionare una stampante DYMO.")</p>
+                <p id="dymo-label-format">@(printing.BluetoothOnWindows ? "DYMO 640CB · Bluetooth" : "Selezionare una stampante DYMO.")</p>
                 @if (!printing.BluetoothOnWindows)
                 {
                 <div class="form-group">
                     <label for="dymo-label-printer">Stampante</label>
                     <select id="dymo-label-printer" class="form-control" disabled></select>
                 </div>
+                }
                 <div class="form-group">
                     <label for="dymo-label-copies">Copie</label>
                     <input id="dymo-label-copies" type="number" class="form-control" min="1" max="20" step="1" value="1" />
                 </div>
+                @if (!printing.BluetoothOnWindows)
+                {
                 <div class="text-center border rounded p-2 mb-3" id="dymo-label-preview" hidden>
                     <img id="dymo-label-image" class="img-fluid" alt="Anteprima dell’etichetta con QR, nome botanico, IPEN e progressivo" />
                 </div>

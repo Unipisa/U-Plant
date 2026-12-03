@@ -3,7 +3,8 @@ using System.Text.Json.Serialization;
 
 namespace UPlant.Dymo.Windows;
 
-internal sealed record LabelRequest(string Name, string Ipen, string Number, string Url)
+internal sealed record LabelRequest(string Name, string Ipen, string Number, string Url, int Copies,
+    bool AllowPrinterSelection)
 {
     public const string Prefix = "uplant-dymo://print/v2/";
 
@@ -25,7 +26,8 @@ internal sealed record LabelRequest(string Name, string Ipen, string Number, str
             throw new FormatException("La richiesta di stampa è scaduta o è già stata usata. Riprova dal portale.");
         var label = await response.Content.ReadFromJsonAsync(LabelJson.Default.LabelRequest);
         if (label == null || !ValidText(label.Name, 240) || !ValidText(label.Ipen, 120)
-            || !ValidText(label.Number, 80)
+            || !ValidText(label.Number, 80) || label.Copies is < 1 or > 20
+            || (!label.AllowPrinterSelection && label.Copies != 1)
             || !Uri.TryCreate(label.Url, UriKind.Absolute, out var url) || url.UserInfo.Length != 0
             || url.Fragment.Length != 0 || !portal!.GetLeftPart(UriPartial.Authority)
                 .Equals(url.GetLeftPart(UriPartial.Authority), StringComparison.OrdinalIgnoreCase)

@@ -100,7 +100,8 @@ internal static class Trial
         var packets = CreatePackets();
         var body = packets.Skip(1).SelectMany(packet => packet.Skip(1)).SkipLast(2).ToArray();
         if (packets[0].Length != 9 || BinaryPrimitives.ReadInt32LittleEndian(packets[0].AsSpan(4, 4)) != body.Length
-            || body[8] != 1 || BinaryPrimitives.ReadInt32LittleEndian(body.AsSpan(13, 4)) != 300
+            || body[8] != 1 || Dymo640PrintJob.Encode(300, new byte[4800], 3).Skip(1).First()[9] != 3
+            || BinaryPrimitives.ReadInt32LittleEndian(body.AsSpan(13, 4)) != 300
             || body.AsSpan(21, 4800).IndexOfAnyExcept((byte)0) < 0
             || !packets[^1].AsSpan(^2).SequenceEqual(new byte[] { 0x12, 0x34 }))
         {

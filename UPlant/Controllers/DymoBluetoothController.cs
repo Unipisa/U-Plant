@@ -16,9 +16,12 @@ public sealed class DymoBluetoothController(DymoPrintTickets tickets, IOptions<A
     [HttpPost("ticket")]
     [Authorize(Roles = "Administrator,Operator,TreeKeeper,Discover,Seminum,Utility")]
     [ValidateAntiForgeryToken]
-    public IActionResult Issue([FromForm] string name, [FromForm] string ipen, [FromForm] string number, [FromForm] string url)
+    public IActionResult Issue([FromForm] string name, [FromForm] string ipen, [FromForm] string number,
+        [FromForm] string url, [FromForm] int copies = 1)
     {
-        if (settings.Value.LabelPrinting?.BluetoothOnWindows != true) return NotFound();
+        var printing = settings.Value.LabelPrinting;
+        if (printing?.BluetoothOnWindows != true) return NotFound();
+        if (!ModelState.IsValid || (printing.ShowDialog && copies is < 1 or > 20)) return BadRequest();
         name ??= "";
         ipen ??= "";
         number ??= "";
@@ -30,8 +33,9 @@ public sealed class DymoBluetoothController(DymoPrintTickets tickets, IOptions<A
                 StringComparison.OrdinalIgnoreCase))
             return BadRequest();
 
-        return new JsonResult(new { ticket = tickets.Issue(new DymoTicketLabel(name, ipen, number, address.AbsoluteUri)) },
-            JsonOptions);
+        var label = new DymoTicketLabel(name, ipen, number, address.AbsoluteUri,
+            printing.ShowDialog ? copies : 1, printing.ShowDialog);
+        return new JsonResult(new { ticket = tickets.Issue(label) }, JsonOptions);
     }
 
     [HttpPost("redeem")]
