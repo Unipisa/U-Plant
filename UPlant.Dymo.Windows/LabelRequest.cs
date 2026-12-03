@@ -1,26 +1,31 @@
-using System.Text.Json;
+using System.Net.Http.Json;
 using System.Text.Json.Serialization;
 
 namespace UPlant.Dymo.Windows;
 
 internal sealed record LabelRequest(string Name, string Ipen, string Number, string Url)
 {
-    public const string Prefix = "uplant-dymo://print/v1/";
+    public const string Prefix = "uplant-dymo://print/v2/";
 
-    public static LabelRequest Parse(string launch, string portalAddress)
+    public static async Task<LabelRequest> RedeemAsync(string launch, string portalAddress)
     {
-        if (!launch.StartsWith(Prefix, StringComparison.OrdinalIgnoreCase) || launch.Length > 4096)
+        if (!launch.StartsWith(Prefix, StringComparison.OrdinalIgnoreCase)
+            || launch.Length != Prefix.Length + 43 || !TryPortal(portalAddress, out var portal))
             throw new FormatException("Richiesta di stampa non valida.");
 
-        var payload = launch[Prefix.Length..];
-        if (payload.Length == 0 || !payload.All(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_'))
+        var ticket = launch[Prefix.Length..];
+        if (!ticket.All(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_'))
             throw new FormatException("Dati dell'etichetta non validi.");
 
-        var base64 = payload.Replace('-', '+').Replace('_', '/');
-        var label = JsonSerializer.Deserialize(Convert.FromBase64String(base64.PadRight((base64.Length + 3) / 4 * 4, '=')),
-            LabelJson.Default.LabelRequest);
+        using var client = new System.Net.Http.HttpClient(new System.Net.Http.HttpClientHandler { AllowAutoRedirect = false })
+        { Timeout = TimeSpan.FromSeconds(10) };
+        using var response = await client.PostAsJsonAsync(new Uri(portal!, "dymo/bluetooth/redeem"),
+            new TicketInput(ticket), LabelJson.Default.TicketInput);
+        if (!response.IsSuccessStatusCode)
+            throw new FormatException("La richiesta di stampa è scaduta o è già stata usata. Riprova dal portale.");
+        var label = await response.Content.ReadFromJsonAsync(LabelJson.Default.LabelRequest);
         if (label == null || !ValidText(label.Name, 240) || !ValidText(label.Ipen, 120)
-            || !ValidText(label.Number, 80) || !TryPortal(portalAddress, out var portal)
+            || !ValidText(label.Number, 80)
             || !Uri.TryCreate(label.Url, UriKind.Absolute, out var url) || url.UserInfo.Length != 0
             || url.Fragment.Length != 0 || !portal!.GetLeftPart(UriPartial.Authority)
                 .Equals(url.GetLeftPart(UriPartial.Authority), StringComparison.OrdinalIgnoreCase)
@@ -52,6 +57,9 @@ internal sealed record LabelRequest(string Name, string Ipen, string Number, str
     }
 }
 
+internal sealed record TicketInput(string Ticket);
+
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]
 [JsonSerializable(typeof(LabelRequest))]
+[JsonSerializable(typeof(TicketInput))]
 internal sealed partial class LabelJson : JsonSerializerContext;

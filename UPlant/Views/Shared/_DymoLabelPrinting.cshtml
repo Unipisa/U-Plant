@@ -1,6 +1,12 @@
 @{
     var printing = AppSettings.Value.LabelPrinting ?? new LabelPrintingSettings();
 }
+@if (printing.BluetoothOnWindows)
+{
+    <form id="dymo-bluetooth-ticket" action="@Url.Action("Issue", "DymoBluetooth")" method="post" hidden>
+        @Html.AntiForgeryToken()
+    </form>
+}
 <div class="modal fade" id="dymo-label-modal" tabindex="-1" role="dialog" aria-labelledby="dymo-label-title" aria-hidden="true"
      data-template-url="@Url.Content("~/labels/individual-640cb-24mm.xml")" data-template-version="6"
      data-legacy-template-url="@Url.Content("~/labels/individual-450-11352.xml")"
@@ -12,7 +18,9 @@
                 <button type="button" class="close" data-dismiss="modal" aria-label="Chiudi"><span aria-hidden="true">&times;</span></button>
             </div>
             <div class="modal-body">
-                <p id="dymo-label-format">Selezionare una stampante DYMO.</p>
+                <p id="dymo-label-format">@(printing.BluetoothOnWindows ? "DYMO 640CB · Bluetooth · Una copia" : "Selezionare una stampante DYMO.")</p>
+                @if (!printing.BluetoothOnWindows)
+                {
                 <div class="form-group">
                     <label for="dymo-label-printer">Stampante</label>
                     <select id="dymo-label-printer" class="form-control" disabled></select>
@@ -24,19 +32,26 @@
                 <div class="text-center border rounded p-2 mb-3" id="dymo-label-preview" hidden>
                     <img id="dymo-label-image" class="img-fluid" alt="Anteprima dell’etichetta con QR, nome botanico, IPEN e progressivo" />
                 </div>
+                }
                 <p id="dymo-label-status" role="status" aria-live="polite" class="mb-0"></p>
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-secondary" data-dismiss="modal">Chiudi</button>
-                <button type="button" class="btn btn-outline-primary" id="dymo-label-refresh">Rileva stampanti USB</button>
                 @if (printing.BluetoothOnWindows)
                 {
-                    <button type="button" class="btn btn-primary" id="dymo-label-bluetooth">Stampa via Bluetooth</button>
+                    <button type="button" class="btn btn-primary" id="dymo-label-bluetooth">Stampa</button>
                 }
-                <button type="button" class="btn btn-primary" id="dymo-label-print" disabled>Stampa</button>
+                else
+                {
+                    <button type="button" class="btn btn-outline-primary" id="dymo-label-refresh">Rileva stampanti USB</button>
+                    <button type="button" class="btn btn-primary" id="dymo-label-print" disabled>Stampa</button>
+                }
             </div>
         </div>
     </div>
 </div>
-<script src="~/js/dymo.connect.framework.js" asp-append-version="true"></script>
+@if (!printing.BluetoothOnWindows)
+{
+    <script src="~/js/dymo.connect.framework.js" asp-append-version="true"></script>
+}
 <script src="~/js/uplant-dymo.js" asp-append-version="true"></script>

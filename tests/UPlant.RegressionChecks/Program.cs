@@ -39,6 +39,15 @@ void Check(bool condition, string name)
 
 Check(new AppSettings().LabelPrinting.ShowDialog, "Label printing defaults to a popup");
 Check(!new AppSettings().LabelPrinting.BluetoothOnWindows, "Windows Bluetooth printing is opt-in");
+using (var tickets = new DymoPrintTickets())
+{
+    var label = new DymoTicketLabel("Quercus ilex", "IT-UPlant", "0001", "https://portal.example/Individui/Details/test");
+    var ticket = tickets.Issue(label);
+    var redeemed = await Task.WhenAll(Enumerable.Range(0, 8).Select(_ => Task.Run(() => tickets.Redeem(ticket))));
+    Check(redeemed.Count(item => item == label) == 1 && tickets.Redeem(ticket) == null,
+        "A Bluetooth print ticket returns the label exactly once, including concurrent redemption");
+    Check(tickets.Redeem("not-a-ticket") == null, "A foreign Bluetooth print request cannot redeem a label");
+}
 var noPrintingConfiguration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string>
 {
     ["AppSettings:Application:NomeAppShort"] = "Test"

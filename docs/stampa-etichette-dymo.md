@@ -16,10 +16,12 @@ Il programma `UPlant.Dymo.Windows` riceve l’etichetta dal portale e stampa via
    .\Register-UPlantDymo.ps1 -PortalUrl 'https://uplant.example.org/'
    ```
 
-3. Sul server UPlant, imposta `AppSettings:LabelPrinting:BluetoothOnWindows` a `true` e pubblica il portale aggiornato. Il pulsante di stampa apre la finestra con la scelta tra Bluetooth e USB.
-4. Da **Ricerca individui** o **Dettaglio accessione**, premi **Stampa etichetta**, poi **Stampa via Bluetooth**. Consenti al browser di aprire il programma Windows e conferma la copia sulla stampante rilevata. Il risultato della stampa compare nel programma Windows.
+3. Sul server UPlant, imposta `AppSettings:LabelPrinting:BluetoothOnWindows` a `true` e pubblica il portale aggiornato. Con `ShowDialog: false`, **Stampa etichetta** invia direttamente una copia via Bluetooth. Con `ShowDialog: true`, la finestra del portale presenta solo il tasto **Stampa** e indica la modalità Bluetooth.
+4. Consenti al browser di aprire il programma Windows. Il browser può chiedere questo consenso al primo avvio. Il programma riceve dal portale una richiesta valida per un solo utilizzo e invia l’etichetta senza un’altra conferma. Se qualcosa va storto, mostra una finestra di errore.
 
 La modalità Bluetooth invia una copia per volta. Se vengono trovate più 640CB, lascia accesa solo quella da usare. Per rimuovere la registrazione, esegui lo stesso script con lo stesso indirizzo e aggiungi `-Unregister`.
+
+Aggiorna il programma Windows e il portale insieme. Le richieste di stampa scadono dopo un minuto e sono conservate in memoria sul server. L’emissione e il ritiro devono passare per la stessa istanza UPlant.
 
 ## Stampa USB
 
