@@ -13,6 +13,7 @@ using Microsoft.Extensions.Options;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
+using System.Runtime.Versioning;
 using Image = System.Drawing.Image;
 
 namespace UPlant.Controllers
@@ -125,16 +126,20 @@ namespace UPlant.Controllers
 
         public static void ResizeAndSave(string FileNameInput, string fileNamethumb, int maxSideSize, bool makeItSquare)
         {
+            if (!OperatingSystem.IsWindowsVersionAtLeast(6, 1))
+            {
+                throw new PlatformNotSupportedException("Thumbnail generation requires Windows.");
+            }
 
-
-            Image image = new Bitmap(FileNameInput);
-            Bitmap result = makeItSquare ? ResizeSquare(image, maxSideSize) : ResizeByLongestSide(image, maxSideSize);
+            using var image = new Bitmap(FileNameInput);
+            using var result = makeItSquare ? ResizeSquare(image, maxSideSize) : ResizeByLongestSide(image, maxSideSize);
             var format = ResolveImageFormat(FileNameInput);
             result.Save(fileNamethumb, format);
         }
 
 
 
+        [SupportedOSPlatform("windows6.1")]
         private static Bitmap ResizeSquare(Image image, int maxSideSize)
         {
             if (image.Width == maxSideSize && image.Height == maxSideSize)
@@ -183,6 +188,7 @@ namespace UPlant.Controllers
 
 
         //var extension = Path.GetExtension(FileNameInput);
+        [SupportedOSPlatform("windows6.1")]
         private static Bitmap ResizeByLongestSide(Image image, int maxSideSize)
         {
             int oldWidth = image.Width;
@@ -205,6 +211,7 @@ namespace UPlant.Controllers
          {
              newImage.Save(fileNamethumb, ImageFormat.Jpeg);
          }*/
+        [SupportedOSPlatform("windows6.1")]
         private static ImageFormat ResolveImageFormat(string fileNameInput)
         {
             var extension = Path.GetExtension(fileNameInput)?.TrimStart('.').ToLowerInvariant();

@@ -253,9 +253,9 @@ internal sealed class IndividualSearchPage : ContentPage
         }
         scan.IsEnabled = false;
         ClearSuggestions();
-        _name.Unfocus();
         try
         {
+            await SearchKeyboard.DismissAsync(_name);
             if (await IndividualQrScanner.ScanAsync(_session, _translate) is { } id)
             {
                 await OpenDetailsAsync(id);
@@ -285,6 +285,8 @@ internal sealed class IndividualSearchPage : ContentPage
         _openingIndividual = true;
         try
         {
+            ClearSuggestions();
+            await SearchKeyboard.DismissAsync(_name);
             var page = new IndividualDetailsPage(_session, id, _culture, _translate);
             await Navigation.PushAsync(page, animated: false);
         }
@@ -437,7 +439,7 @@ internal sealed class IndividualSearchPage : ContentPage
             return;
         }
 
-        _name.Unfocus();
+        await SearchKeyboard.DismissAsync(_name);
         await RunRequestAsync(async cancellationToken =>
         {
             var results = await _session.SearchIndividualsAsync(
@@ -510,6 +512,7 @@ internal sealed class IndividualSearchPage : ContentPage
         button.IsEnabled = false;
         try
         {
+            await SearchKeyboard.DismissAsync(_name);
             var status = await Dymo640Bluetooth.PrintIndividualAsync(label, key => ShowStatus(_printStatus, key));
             ShowStatus(_printStatus, status);
             SemanticScreenReader.Default.Announce(_printStatus.Text);

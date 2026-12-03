@@ -3309,7 +3309,7 @@ namespace UPlant.Controllers
                 || !StringFieldEquals(existing.lsid, updated.lsid);
         }
 
-        private static bool StringFieldEquals(string? left, string? right)
+        private static bool StringFieldEquals(string left, string right)
         {
             var normalizedLeft = SpecieScientificNameHelper.NormalizeSpacing(left) ?? string.Empty;
             var normalizedRight = SpecieScientificNameHelper.NormalizeSpacing(right) ?? string.Empty;

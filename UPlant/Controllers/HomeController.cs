@@ -903,7 +903,7 @@ namespace UPlant.Controllers
           
         }
 
-        public static string ada(string? value, char delimiter = ';', bool preventExcelInjection = true)
+        public static string ada(string value, char delimiter = ';', bool preventExcelInjection = true)
         {
             if (string.IsNullOrEmpty(value))
                 return "\"\"";

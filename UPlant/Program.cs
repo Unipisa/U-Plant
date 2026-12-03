@@ -254,7 +254,7 @@ if (typeauth == "AZURE")
 
               var claimsToAdd = new List<Claim>();
 
-              void AddClaimIfNotEmpty(string claimType, string? claimValue)
+              void AddClaimIfNotEmpty(string claimType, string claimValue)
               {
                   if (!string.IsNullOrWhiteSpace(claimValue))
                   {

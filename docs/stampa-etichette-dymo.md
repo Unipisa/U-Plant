@@ -4,24 +4,50 @@
 
 Il programma `UPlant.Dymo.Windows` riceve l’etichetta dal portale e stampa via Bluetooth LE sulla 640CB con nastro da 24 mm. Per questa modalità serve il programma UPlant, senza DYMO Connect. Sul PC è necessaria una versione di Windows con Bluetooth LE e compatibile con il pacchetto pubblicato.
 
-1. Pubblica il programma Windows, oppure usa il pacchetto già compilato. Per un PC Windows x64 puoi creare un pacchetto con il runtime incluso.
+### Installazione sul PC che stampa
+
+1. Scarica [UPlant-Dymo-Bluetooth-win-x64.zip](https://github.com/Unipisa/U-Plant/releases/latest/download/UPlant-Dymo-Bluetooth-win-x64.zip). Il pacchetto include il runtime .NET.
+2. Estrai tutto lo ZIP in una cartella definitiva sul PC Windows x64 che stampa. Apri PowerShell in quella cartella con l’utente Windows che userà la stampa ed esegui questi comandi.
 
    ```powershell
-   dotnet publish UPlant.Dymo.Windows -c Release -r win-x64 --self-contained true
+   Set-ExecutionPolicy -Scope Process -ExecutionPolicy RemoteSigned
+   .\Register-UPlantDymo.ps1 -PortalUrl 'https://uplant.miosito.it/'
    ```
 
-2. Copia l’intera cartella pubblicata nella posizione definitiva. Dalla stessa cartella, registra il collegamento per il tuo utente Windows con l’indirizzo HTTPS del portale, incluso il suo percorso se presente.
+   Sostituisci `https://uplant.miosito.it/` con l’indirizzo HTTPS effettivo del portale, includendo il percorso se presente. Se PowerShell chiede conferma per il criterio, scegli **Sì**. Il criterio vale solo per la sessione corrente. La registrazione resta attiva per quell’utente dopo la chiusura di PowerShell e dopo il riavvio del PC. Conserva i file nella cartella da cui hai eseguito lo script.
 
-   ```powershell
-   .\Register-UPlantDymo.ps1 -PortalUrl 'https://uplant.example.org/'
-   ```
+   Se PowerShell segnala che lo script scaricato non è firmato, verifica che provenga dallo ZIP UPlant ricevuto e sblocca quel file con `Unblock-File -LiteralPath .\Register-UPlantDymo.ps1`. Poi ripeti il comando di registrazione.
 
-3. Sul server UPlant, imposta `AppSettings:LabelPrinting:BluetoothOnWindows` a `true` e pubblica il portale aggiornato. Con `ShowDialog: false`, **Stampa etichetta** invia direttamente una copia via Bluetooth. Con `ShowDialog: true`, scegli da 1 a 20 copie e premi **Stampa**. Se Windows rileva più 640CB, il programma ti chiede quale usare.
-4. Consenti al browser di aprire il programma Windows. Il browser può chiedere questo consenso al primo avvio. Il programma riceve dal portale una richiesta valida per un solo utilizzo. Se qualcosa va storto, mostra una finestra di errore.
+3. Dopo la configurazione del server, apri UPlant dal PC e premi **Stampa etichetta** con la DYMO accesa. Al primo avvio il browser può chiedere il permesso di aprire il programma Windows.
+
+### Configurazione sul server
+
+Pubblica il portale aggiornato e aggiungi queste chiavi dentro `AppSettings` nella configurazione dell’ambiente.
+
+```json
+{
+  "AppSettings": {
+    "LabelPrinting": {
+      "BluetoothOnWindows": true,
+      "ShowDialog": false
+    }
+  }
+}
+```
+
+`BluetoothOnWindows` accetta i valori booleani `true` e `false`. Con `ShowDialog: false`, **Stampa etichetta** invia direttamente una copia via Bluetooth. Con `ShowDialog: true`, puoi scegliere da 1 a 20 copie. Se Windows rileva più 640CB, il programma ti chiede quale usare.
 
 Per la stampa diretta lascia accesa solo la 640CB da usare. Per rimuovere la registrazione, esegui lo stesso script con lo stesso indirizzo e aggiungi `-Unregister`.
 
 Aggiorna il programma Windows e il portale insieme. Le richieste di stampa scadono dopo un minuto e sono conservate in memoria sul server. L’emissione e il ritiro devono passare per la stessa istanza UPlant.
+
+### Preparazione del pacchetto dal progetto sorgente
+
+Dalla radice del repository, pubblica il programma con il runtime incluso. Comprimi il contenuto della cartella `publish` in `UPlant-Dymo-Bluetooth-win-x64.zip`, con `Register-UPlantDymo.ps1` e `UPlant.Dymo.Windows.exe` alla radice dello ZIP.
+
+```powershell
+dotnet publish UPlant.Dymo.Windows -c Release -r win-x64 --self-contained true
+```
 
 ## Stampa USB
 
@@ -40,12 +66,13 @@ avviso in alto nella pagina: verde per l'invio riuscito e rosso per l'errore.
 Al termine dell'invio la popup si chiude. La pagina e i risultati della ricerca
 restano caricati; i messaggi non vengono inseriti nelle celle della tabella.
 
-## Popup oppure stampa diretta
+### Popup oppure stampa diretta via USB
 
 In `appsettings.json`, all'interno di `AppSettings`, è disponibile:
 
 ```json
 "LabelPrinting": {
+  "BluetoothOnWindows": false,
   "ShowDialog": true,
   "PrinterName": ""
 }

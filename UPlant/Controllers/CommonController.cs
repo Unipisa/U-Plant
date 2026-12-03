@@ -713,7 +713,7 @@ namespace UPlant.Controllers
 
             DymoSDK.App.Init();
 
-            dymoSDKLabel = DymoLabel.Instance;
+            dymoSDKLabel = DymoLabel.LabelSharedInstance;
             //dymoSDKLabel.LoadLabelFromFilePath("C:\\Users\\a038858\\source\\repos\\U-Plant_AZURE\\U-Plant\\etichetta.label");
             SelectedPrinter.Name = "DYMO LabelWriter 450 Turbo";
             dymoSDKLabel.LoadLabelFromXML(XmlContent);
