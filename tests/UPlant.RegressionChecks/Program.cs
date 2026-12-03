@@ -384,6 +384,7 @@ using (var fixture = new Fixture())
 
     species.arealeNavigation.descrizione = "Angola; Namibia";
     species.nome_scientifico = "Achillea clypeolata Sm. / aff.";
+    species.regnoNavigation.descrizione = "(Olartico)";
     Check(await controller.EsportaGravoStyle(individual.id, false, default) is FileContentResult pipe
         && pipe.FileDownloadName == "Achillea clypeolata Sm. _ aff-pipe.txt"
         && Encoding.UTF8.GetString(pipe.FileContents) == "\uFEFFAchillea clypeolata Sm. / aff.||Asteraceae|Angola; Namibia|Olartico",

@@ -156,11 +156,7 @@
                                         </button>
                                         @if (!string.IsNullOrWhiteSpace(item.nome_scientifico))
                                         {
-                                            <a asp-controller="Individui" asp-action="EsportaGravoStyle" asp-route-id="@item.id"
-                                               class="btn btn-warning btn-xs" title="@language.Getkey("Individuals_GravoStyle_Download")"
-                                               aria-label="@language.Getkey("Individuals_GravoStyle_Download")">
-                                                <i class="fa-solid fa-file-arrow-down text-white" aria-hidden="true"></i>
-                                            </a>
+                                            @await Html.PartialAsync("_GravoStyleExportButton", item.id)
                                         }
                                     }
                                 </td>
@@ -323,6 +319,7 @@
     <script src="~/js/select2.min.js"></script>
     <script src="~/js/datatables.min.js"></script>
     @await Html.PartialAsync("_DymoLabelPrinting")
+    @await Html.PartialAsync("_GravoStyleExportModal")
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 }
 

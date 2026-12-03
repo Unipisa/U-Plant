@@ -62,7 +62,7 @@ namespace UPlant.Controllers
             //Individui individui = await _context.Individui.FindAsync(id);
             var individui = await _context.Individui
 
-                 .Include(i => i.accessioneNavigation).ThenInclude(i => i.specieNavigation)
+                 .Include(i => i.accessioneNavigation).ThenInclude(i => i.specieNavigation).ThenInclude(s => s.genereNavigation)
                  .Include(i => i.cartellinoNavigation)
                  .Include(i => i.tipocartellinoNavigation)
                  .Include(i => i.collezioneNavigation)
@@ -151,7 +151,11 @@ namespace UPlant.Controllers
             }
 
             var regno = CampoGravoStyle(dati.Regno);
-            if (regnoTraParentesi && regno.Length > 0 && !(regno.StartsWith('(') && regno.EndsWith(')')))
+            if (regno.StartsWith('(') && regno.EndsWith(')'))
+            {
+                regno = regno[1..^1].Trim();
+            }
+            if (regnoTraParentesi && regno.Length > 0)
             {
                 regno = $"({regno})";
             }

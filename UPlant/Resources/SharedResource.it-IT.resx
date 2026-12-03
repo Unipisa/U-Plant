@@ -832,7 +832,13 @@
     <value>Apri il modello della targa in GravoStyle e carica il file da Variabili → Importa. Usa la riga iniziale 0 e il punto e virgola come separatore. Per i file con suffisso -pipe usa la barra verticale (|).</value>
   </data>
   <data name="Individuals_GravoStyle_Parentheses" xml:space="preserve">
-    <value>Aggiungi le parentesi al regno biogeografico</value>
+    <value>Vuoi il regno biogeografico tra parentesi?</value>
+  </data>
+  <data name="Individuals_GravoStyle_WithParentheses" xml:space="preserve">
+    <value>Scarica con parentesi</value>
+  </data>
+  <data name="Individuals_GravoStyle_WithoutParentheses" xml:space="preserve">
+    <value>Scarica senza parentesi</value>
   </data>
   <data name="Individuals_GravoStyle_Download" xml:space="preserve">
     <value>Scarica i dati per GravoStyle (.txt)</value>

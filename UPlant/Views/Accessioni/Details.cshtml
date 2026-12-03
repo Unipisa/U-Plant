@@ -464,20 +464,10 @@
                                                 </a>
                                                 @if (User.IsInRole("Administrator") || User.IsInRole("Operator") || User.IsInRole("TreeKeeper") || User.IsInRole("Discover") || User.IsInRole("Seminum") || User.IsInRole("Utility"))
                                                 {
-                                                    <button type="button" class="btn btn-info btn-xs" title="Stampa etichetta" data-uplant-label
-                                                            data-label-name="@(string.Join(" ", new[] { item.accessioneNavigation.specieNavigation.genereNavigation.descrizione, item.accessioneNavigation.specieNavigation.nome, item.accessioneNavigation.specieNavigation.subspecie, item.accessioneNavigation.specieNavigation.varieta, item.accessioneNavigation.specieNavigation.cult }))"
-                                                            data-label-ipen="@item.accessioneNavigation.ipen"
-                                                            data-label-progressivo="@(item.progressivo?.Length >= 14 ? item.progressivo.Substring(10, 4) : item.progressivo)"
-                                                            data-label-url="@Url.Action("Details", "Individui", new { id = item.id }, Context.Request.Scheme)">
-                                                        <i class="fa-solid fa-print" aria-hidden="true"></i>
-                                                    </button>
+                                                    @await Html.PartialAsync("_DymoIndividualPrintButton", item)
                                                     @if (!string.IsNullOrWhiteSpace(Model.specieNavigation?.nome_scientifico))
                                                     {
-                                                        <a asp-controller="Individui" asp-action="EsportaGravoStyle" asp-route-id="@item.id"
-                                                           class="btn btn-warning btn-xs" title="@language.Getkey("Individuals_GravoStyle_Download")"
-                                                           aria-label="@language.Getkey("Individuals_GravoStyle_Download")">
-                                                            <i class="fa-solid fa-file-arrow-down text-white" aria-hidden="true"></i>
-                                                        </a>
+                                                        @await Html.PartialAsync("_GravoStyleExportButton", item.id)
                                                     }
                                                 }
                                             </div>
@@ -738,6 +728,7 @@
     <script src="~/js/jquery.validation.min.js"></script>
     <script src="~/js/datatables.min.js"></script>
     @await Html.PartialAsync("_DymoLabelPrinting")
+    @await Html.PartialAsync("_GravoStyleExportModal")
 }
 @section CustomScripts {
 

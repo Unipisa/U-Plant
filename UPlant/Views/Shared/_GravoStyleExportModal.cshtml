@@ -1,0 +1,38 @@
+@inject LanguageService language
+
+<div class="modal fade" id="gravostyle-export-modal" tabindex="-1" role="dialog" aria-labelledby="gravostyle-export-title" aria-hidden="true">
+    <div class="modal-dialog" role="document">
+        <form asp-controller="Individui" asp-action="EsportaGravoStyle" method="get" class="modal-content">
+            <input type="hidden" name="id" />
+            <div class="modal-header">
+                <h5 class="modal-title" id="gravostyle-export-title">@language.Getkey("Individuals_GravoStyle_Title")</h5>
+                <button type="button" class="close" data-dismiss="modal" aria-label="@language.Getkey("Global_Close")"><span aria-hidden="true">&times;</span></button>
+            </div>
+            <div class="modal-body">
+                <p class="font-weight-bold">@language.Getkey("Individuals_GravoStyle_Parentheses")</p>
+                <p class="text-muted mb-0">@language.Getkey("Individuals_GravoStyle_Help")</p>
+            </div>
+            <div class="modal-footer">
+                <button type="submit" class="btn btn-outline-primary" name="regnoTraParentesi" value="false">@language.Getkey("Individuals_GravoStyle_WithoutParentheses")</button>
+                <button type="submit" class="btn btn-primary" name="regnoTraParentesi" value="true">@language.Getkey("Individuals_GravoStyle_WithParentheses")</button>
+            </div>
+        </form>
+    </div>
+</div>
+<script>
+    (function () {
+        const modal = $('#gravostyle-export-modal');
+        const form = modal.find('form');
+        modal.on('show.bs.modal', function (event) {
+            const id = event.relatedTarget?.dataset.individualId;
+            if (!id) {
+                event.preventDefault();
+                return;
+            }
+            form.find('input[name="id"]').val(id);
+        });
+        form.on('submit', function () {
+            modal.modal('hide');
+        });
+    })();
+</script>

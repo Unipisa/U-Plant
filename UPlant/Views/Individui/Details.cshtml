@@ -3,7 +3,10 @@
 @inject Microsoft.Extensions.Options.IOptions<UPlant.Models.AppSettings> AppSettings
 @{
     ViewData["Title"] = "Individui";
-      var currentCulture = language.GetCurrentCulture();
+    var currentCulture = language.GetCurrentCulture();
+    var hasScientificName = !string.IsNullOrWhiteSpace(Model.accessioneNavigation?.specieNavigation?.nome_scientifico);
+    var canPrintLabel = User.IsInRole("Administrator") || User.IsInRole("Operator") || User.IsInRole("TreeKeeper")
+        || User.IsInRole("Discover") || User.IsInRole("Seminum") || User.IsInRole("Utility");
 }
 @if (TempData["MsgErr"] != null)
 {
@@ -50,24 +53,7 @@
 
 </p>
 
-@if (!string.IsNullOrWhiteSpace(Model.accessioneNavigation?.specieNavigation?.nome_scientifico))
-{
-    <details class="mb-3">
-        <summary class="text-primary">@language.Getkey("Individuals_GravoStyle_Title")</summary>
-        <form asp-action="EsportaGravoStyle" method="get" class="mt-2">
-            <input type="hidden" name="id" value="@Model.id" />
-            <p class="mb-2">@language.Getkey("Individuals_GravoStyle_Help")</p>
-            <div class="form-check mb-2">
-                <input class="form-check-input" type="checkbox" name="regnoTraParentesi" id="gravostyle-parentheses" value="true" />
-                <label class="form-check-label" for="gravostyle-parentheses">@language.Getkey("Individuals_GravoStyle_Parentheses")</label>
-            </div>
-            <button type="submit" class="btn btn-warning">
-                <i class="fa-solid fa-file-arrow-down text-white mr-1" aria-hidden="true"></i>
-                @language.Getkey("Individuals_GravoStyle_Download")
-            </button>
-        </form>
-    </details>
-}
+@await Html.PartialAsync("_DymoPrintFeedback")
 
 <div class="col-xs-12">
         <div class="card card-outline card-primary">
@@ -80,6 +66,16 @@
 
                         <span class="font-weight-light"> -  </span><label asp-for="vecchioprogressivo" class="control-label">@language.Getkey("Global_Old_Progressive"):</label>  <span class="font-weight-light">@Html.DisplayFor(model => model.vecchioprogressivo)</span>
                     }<span class="font-weight-light"> - </span>@language.Getkey("Global_Species"): <span class="font-weight-light">@Html.DisplayFor(model => model.accessioneNavigation.specieNavigation.nome_scientifico)</span>
+                    @if (hasScientificName)
+                    {
+                        <span class="individual-label-actions d-inline-flex align-items-center ml-2">
+                            @if (canPrintLabel)
+                            {
+                                @await Html.PartialAsync("_DymoIndividualPrintButton", Model)
+                            }
+                            @await Html.PartialAsync("_GravoStyleExportButton", Model.id)
+                        </span>
+                    }
                 </h3>
             
 
@@ -714,6 +710,11 @@
 @section CustomStyles {
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
     <style>
+        .individual-label-actions {
+            gap: 0.3rem;
+            vertical-align: middle;
+        }
+
         #myMap {
             height: 250px;
             width: 100%;
@@ -749,6 +750,8 @@
     </style>
 }
 @section Scripts {
+    @await Html.PartialAsync("_DymoLabelPrinting")
+    @await Html.PartialAsync("_GravoStyleExportModal")
 
   
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>

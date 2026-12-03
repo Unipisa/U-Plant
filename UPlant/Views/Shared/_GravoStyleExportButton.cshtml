@@ -1,0 +1,8 @@
+@model Guid
+@inject LanguageService language
+
+<button type="button" class="btn btn-warning btn-xs" data-toggle="modal" data-target="#gravostyle-export-modal"
+        data-individual-id="@Model" title="@language.Getkey("Individuals_GravoStyle_Download")"
+        aria-label="@language.Getkey("Individuals_GravoStyle_Download")">
+    <i class="fa-solid fa-file-arrow-down text-white" aria-hidden="true"></i>
+</button>

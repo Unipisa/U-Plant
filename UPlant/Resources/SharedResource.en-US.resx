@@ -832,7 +832,13 @@
     <value>Open the plate template in GravoStyle and load the file from Variables → Import. Start at line 0 and use a semicolon as the separator. For files ending in -pipe, use the vertical bar (|).</value>
   </data>
   <data name="Individuals_GravoStyle_Parentheses" xml:space="preserve">
-    <value>Add parentheses around the biogeographic kingdom</value>
+    <value>Include parentheses around the biogeographic kingdom?</value>
+  </data>
+  <data name="Individuals_GravoStyle_WithParentheses" xml:space="preserve">
+    <value>Download with parentheses</value>
+  </data>
+  <data name="Individuals_GravoStyle_WithoutParentheses" xml:space="preserve">
+    <value>Download without parentheses</value>
   </data>
   <data name="Individuals_GravoStyle_Download" xml:space="preserve">
     <value>Download GravoStyle data (.txt)</value>
