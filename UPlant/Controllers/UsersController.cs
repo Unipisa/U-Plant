@@ -57,7 +57,6 @@ namespace UPlant.Controllers
         // GET: Users/Create
         public IActionResult Create()
         {
-            ViewData["Organizzazione"] = new SelectList(_context.Organizzazioni.OrderBy(x => x.descrizione), "id", "descrizione");
             ViewData["Ruolo"] = new SelectList(_context.Roles.OrderBy(x =>x.Descr), "Id", "Descr");
             ViewData["TipologiaUtente"] = new SelectList(_context.TipologiaUtente.OrderBy(x => x.descrizione), "id", "descrizione");
             return View();
@@ -68,8 +67,18 @@ namespace UPlant.Controllers
         // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Create(Guid[] ruoli,[Bind("Id,Name,LastName,Email,UnipiUserName,CF,IsEnabled,CreatedAt,CreatedBy,CreatedFrom,TipologiaUtente,Organizzazione")] Users users)
+        public async Task<IActionResult> Create(Guid[] ruoli,[Bind("Id,Name,LastName,Email,UnipiUserName,CF,IsEnabled,CreatedAt,CreatedBy,CreatedFrom,TipologiaUtente")] Users users)
         {
+            var defaultOrganizationId = await _context.GetDefaultOrganizationIdAsync();
+            if (defaultOrganizationId.HasValue)
+            {
+                users.Organizzazione = defaultOrganizationId.Value;
+            }
+            else
+            {
+                ModelState.AddModelError(string.Empty, Entities.MissingDefaultOrganization);
+            }
+
             string username = UPlant.Services.UserIdentityHelper.GetUsername(User);
             string cognomecreatore = @User.Identities.FirstOrDefault()?.Claims?.Where(c => c.Type == "family_name").FirstOrDefault()?.Value;
             string nomecreatore = @User.Identities.FirstOrDefault()?.Claims?.Where(c => c.Type == "given_name").FirstOrDefault()?.Value;
@@ -102,7 +111,6 @@ namespace UPlant.Controllers
                
                
                 // return RedirectToAction(nameof(Index));
-            ViewData["Organizzazione"] = new SelectList(_context.Organizzazioni.OrderBy(x => x.descrizione), "id", "descrizione", users.Organizzazione);
                 ViewData["Ruolo"] = new SelectList(_context.Roles.OrderBy(x => x.Descr), "Id", "Descr", normalizedRoleIds);
                 ViewData["TipologiaUtente"] = new SelectList(_context.TipologiaUtente.OrderBy(x => x.descrizione), "id", "descrizione", users.TipologiaUtente);
                 return View(users);
@@ -132,7 +140,6 @@ namespace UPlant.Controllers
                 await _context.SaveChangesAsync();
                 return RedirectToAction(nameof(Index));
             }
-            ViewData["Organizzazione"] = new SelectList(_context.Organizzazioni.OrderBy(x => x.descrizione), "id", "descrizione", users.Organizzazione);
             ViewData["Ruolo"] = new SelectList(_context.Roles.OrderBy(x => x.Descr), "Id", "Descr", normalizedRoleIds);
             ViewData["TipologiaUtente"] = new SelectList(_context.TipologiaUtente.OrderBy(x => x.descrizione), "id", "descrizione", users.TipologiaUtente);
             return View(users);
@@ -152,7 +159,6 @@ namespace UPlant.Controllers
                 return NotFound();
             }
             var selectedRoles = _context.UserRole.Where(c => c.UserFK == users.Id).Select(c => c.RoleFK).ToList();
-            ViewData["Organizzazione"] = new SelectList(_context.Organizzazioni.OrderBy(x => x.descrizione), "id", "descrizione", users.Organizzazione);
             ViewData["Ruolo"] = new SelectList(_context.Roles.OrderBy(x => x.Descr), "Id", "Descr", selectedRoles);
             ViewData["SelectedRoleIds"] = selectedRoles;
             ViewData["TipologiaUtente"] = new SelectList(_context.TipologiaUtente.OrderBy(x => x.descrizione), "id", "descrizione", users.TipologiaUtente);
@@ -164,7 +170,7 @@ namespace UPlant.Controllers
         // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Edit(Guid id, Guid[] ruoli, [Bind("Id,Name,LastName,Email,UnipiUserName,CF,IsEnabled,CreatedAt,CreatedBy,CreatedFrom,TipologiaUtente,Organizzazione")] Users users)
+        public async Task<IActionResult> Edit(Guid id, Guid[] ruoli, [Bind("Id,Name,LastName,Email,UnipiUserName,CF,IsEnabled,CreatedAt,CreatedBy,CreatedFrom,TipologiaUtente")] Users users)
         {
             
             if (id != users.Id)
@@ -192,6 +198,7 @@ namespace UPlant.Controllers
                     
                     users.CreatedAt = DateTime.Now;
                     _context.Update(users);
+                    _context.Entry(users).Property(item => item.Organizzazione).IsModified = false;
                     await _context.SaveChangesAsync();
                 }
                 catch (DbUpdateConcurrencyException)
@@ -223,7 +230,6 @@ namespace UPlant.Controllers
 
                 return RedirectToAction(nameof(Index));
             }
-            ViewData["Organizzazione"] = new SelectList(_context.Organizzazioni.OrderBy(x => x.descrizione), "id", "descrizione", users.Organizzazione);
             ViewData["Ruolo"] = new SelectList(_context.Roles.OrderBy(x => x.Descr), "Id", "Descr", normalizedRoleIds);
             ViewData["SelectedRoleIds"] = normalizedRoleIds;
             ViewData["TipologiaUtente"] = new SelectList(_context.TipologiaUtente.OrderBy(x => x.descrizione), "id", "descrizione", users.TipologiaUtente);

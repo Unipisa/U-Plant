@@ -26,7 +26,6 @@
                         <th>Descrizione</th>
                         <th>Descrizione EN</th>
                         <th>Ordinamento</th>
-                        <th>Organizzazione</th>
                         <th></th>
                     </tr>
                 </thead>
@@ -37,7 +36,6 @@
                             <td>@item.descrizione</td>
                             <td>@item.descrizione_en</td>
                             <td>@item.ordinamento</td>
-                            <td>@item.organizzazioneNavigation?.descrizione</td>
                             <td>
                                 @if (User.IsInRole("Administrator"))
                                 {

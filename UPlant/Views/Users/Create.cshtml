@@ -60,11 +60,6 @@
                 <span asp-validation-for="CreatedFrom" class="text-danger"></span>
             </div>
             *@
-            <div class="form-group">
-
-                <label asp-for="Organizzazione" class="control-label">@language.Getkey("Global_Organization")</label>
-                <select asp-for="Organizzazione" class="form-control" asp-items="ViewBag.Organizzazione"></select>
-            </div>
 
             <div class="form-group">
                 <input type="submit" value="@language.Getkey("Global_Add")" class="btn btn-success" />

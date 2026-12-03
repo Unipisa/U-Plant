@@ -47,10 +47,10 @@ namespace UPlant.Controllers
         // GET: Settori/Create
         public async Task<IActionResult> Create()
         {
-            var organizationId = await GetCreateOrganizationAsync();
+            var organizationId = await _context.GetDefaultOrganizationIdAsync();
             if (!organizationId.HasValue)
             {
-                ModelState.AddModelError(string.Empty, "Impossibile individuare l'organizzazione dell'utente. Verifica la configurazione dell'account.");
+                ModelState.AddModelError(string.Empty, Entities.MissingDefaultOrganization);
             }
             var ultimo = await _context.Settori.MaxAsync(x => (int?)x.ordinamento);
             return View(new Settori
@@ -68,10 +68,10 @@ namespace UPlant.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create([Bind("settore,visualizzazioneweb,ordinamento,settore_en,colore")] Settori settori)
         {
-            var organizationId = await GetCreateOrganizationAsync();
+            var organizationId = await _context.GetDefaultOrganizationIdAsync();
             if (!organizationId.HasValue)
             {
-                ModelState.AddModelError(string.Empty, "Impossibile individuare l'organizzazione dell'utente. Verifica la configurazione dell'account.");
+                ModelState.AddModelError(string.Empty, Entities.MissingDefaultOrganization);
             }
             else
             {
@@ -100,25 +100,6 @@ namespace UPlant.Controllers
             return View(settori);
         }
 
-        private async Task<Guid?> GetCreateOrganizationAsync()
-        {
-            var username = UPlant.Services.UserIdentityHelper.GetUsername(User);
-            if (string.IsNullOrWhiteSpace(username))
-            {
-                return null;
-            }
-            var organizations = await _context.Users.AsNoTracking()
-                .Where(x => x.IsEnabled && x.UnipiUserName == username)
-                .Select(x => x.Organizzazione).Distinct().Take(2).ToListAsync();
-            if (organizations.Count != 1 || organizations[0] == Guid.Empty)
-            {
-                return null;
-            }
-            var organizationId = organizations[0];
-            return await _context.Organizzazioni.AnyAsync(x => x.id == organizationId)
-                ? organizationId : (Guid?)null;
-        }
-
         // GET: Settori/Edit/5
         public async Task<IActionResult> Edit(Guid? id)
         {
@@ -134,7 +115,6 @@ namespace UPlant.Controllers
             }
 
 
-            ViewData["organizzazione"] = new SelectList(_context.Organizzazioni.OrderBy(x => x.descrizione), "id", "descrizione", settori.organizzazione);
             return View(settori);
         }
 
@@ -143,22 +123,19 @@ namespace UPlant.Controllers
         // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Edit(Guid id, [Bind("id,settore,organizzazione,visualizzazioneweb,ordinamento,settore_en,colore")] Settori settori)
+        public async Task<IActionResult> Edit(Guid id, [Bind("id,settore,visualizzazioneweb,ordinamento,settore_en,colore")] Settori settori)
         {
             if (id != settori.id)
             {
                 return NotFound();
             }
 
-            if (!await _context.Organizzazioni.AnyAsync(x => x.id == settori.organizzazione))
-            {
-                ModelState.AddModelError(nameof(settori.organizzazione), "Seleziona un'organizzazione valida.");
-            }
             if (ModelState.IsValid)
             {
                 try
                 {
                     _context.Update(settori);
+                    _context.Entry(settori).Property(item => item.organizzazione).IsModified = false;
                     await _context.SaveChangesAsync();
                     return RedirectToAction(nameof(Index));
                 }
@@ -177,7 +154,6 @@ namespace UPlant.Controllers
                     ModelState.AddModelError(string.Empty, "Impossibile aggiornare i dati. Verifica i riferimenti selezionati e riprova.");
                 }
             }
-            ViewData["organizzazione"] = new SelectList(_context.Organizzazioni.OrderBy(x => x.descrizione), "id", "descrizione", settori.organizzazione);
             return View(settori);
         }
 

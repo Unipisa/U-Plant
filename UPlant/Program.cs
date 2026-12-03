@@ -65,6 +65,9 @@ IWebHostEnvironment env = builder.Environment;
 var typeauth = configuration["AppSettings:Application:TypeAuth"];
 
 builder.Services.Configure<AppSettings>(builder.Configuration.GetSection("AppSettings"));
+builder.Services.AddAuthorization(options => options.AddPolicy(DeveloperAccount.Policy, policy => policy
+    .RequireAuthenticatedUser()
+    .RequireAssertion(context => DeveloperAccount.IsAuthorized(context.User, configuration["AppSettings:DeveloperUsername"]))));
 //builder.Services.Configure<PathFile>(configuration.GetSection("Pathfiles"));
 
 builder.Services.AddHttpContextAccessor();

@@ -64,14 +64,12 @@
                         <tr style="height: 23px;">
                             <th style="width: 20% ">@language.Getkey("Global_Progressive")</th>
                             <th style="width: 20% ">@language.Getkey("Global_Old_Progressive")</th>
-                            <th style="width: 20%">@language.Getkey("Global_Organization")</th>
                             <th style="width: 20% ">@language.Getkey("Global_Acquisition_Date")</th>
                             <th style="width: 20% ">@language.Getkey("Global_Last_Modified_Date")</th>
                         </tr>
                         <tr style="height: 23px;">
                             <td style="width: 478px; height: 23px;">@Html.DisplayFor(model => model.progressivo)</td>
                             <td style="width: 239px; height: 23px;">@Html.DisplayFor(model => model.vecchioprogressivo)</td>
-                            <td style="width: 239px; height: 23px;">@Html.DisplayFor(model => model.organizzazioneNavigation.descrizione)</td>
                             <td style="width: 239px; height: 23px;">@Html.LocalizedDate(Model.dataAcquisizione)</td>
                             <td style="width: 239px; height: 23px;">@Html.LocalizedDate(Model.dataUltimaModifica)</td>
                         </tr>

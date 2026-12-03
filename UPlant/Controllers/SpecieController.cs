@@ -3324,10 +3324,9 @@ namespace UPlant.Controllers
                 return null;
             }
 
-            return await _context.Users
-                .Where(a => a.UnipiUserName == username && a.IsEnabled)
-                .Select(a => (Guid?)a.Organizzazione)
-                .FirstOrDefaultAsync();
+            return await _context.Users.AnyAsync(a => a.UnipiUserName == username && a.IsEnabled)
+                ? await _context.GetDefaultOrganizationIdAsync()
+                : null;
         }
 
         private async Task<Guid> EnsureDefaultValidazioneTassonomicaAsync(string statusName)

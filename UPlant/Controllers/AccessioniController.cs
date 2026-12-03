@@ -385,15 +385,17 @@ namespace UPlant.Controllers
             string username = UPlant.Services.UserIdentityHelper.GetUsername(User);
             var oggettoutente = _context.Users.Where(a => a.UnipiUserName == username);
             
-            Guid organizzazione = oggettoutente.Select(a => a.Organizzazione).FirstOrDefault();
+            var organizzazione = await _context.GetDefaultOrganizationIdAsync();
             Guid utente = oggettoutente.Select(a => a.Id).FirstOrDefault();
             string ruolo = _context.UserRole.Where(a => a.UserFK == utente).Select(a => a.RoleFKNavigation.Descr).FirstOrDefault();
-            if (utente == Guid.Empty || organizzazione == Guid.Empty)
+            if (utente == Guid.Empty)
             {
-                ModelState.AddModelError(string.Empty, "Utente o organizzazione non riconosciuti. Esci e accedi nuovamente.");
+                ModelState.AddModelError(string.Empty, "Utente non riconosciuto. Esci e accedi nuovamente.");
             }
+            if (!organizzazione.HasValue)
+                ModelState.AddModelError(string.Empty, Entities.MissingDefaultOrganization);
             accessioni.utenteAcquisizione = utente;
-            accessioni.organizzazione = organizzazione;
+            accessioni.organizzazione = organizzazione ?? Guid.Empty;
             accessioni.utenteUltimaModifica = utente;
             accessioni.dataUltimaModifica = DateTime.Now;
             if (DateTime.TryParse(dataAcquisizione, out var acquisitionDate))
@@ -702,9 +704,8 @@ namespace UPlant.Controllers
             {
                 string username = UPlant.Services.UserIdentityHelper.GetUsername(User);
                 var oggettoutente = _context.Users.Where(a => a.UnipiUserName == username);
-                Guid organizzazione = oggettoutente.Select(a => a.Organizzazione).FirstOrDefault();
                 Guid utente = oggettoutente.Select(a => a.Id).FirstOrDefault();
-                if (utente == Guid.Empty || organizzazione == Guid.Empty)
+                if (utente == Guid.Empty)
                 {
                     ModelState.AddModelError(string.Empty, "Utente o organizzazione non riconosciuti. Esci e accedi nuovamente.");
                     return await Edit((Guid?)id);
@@ -909,7 +910,7 @@ namespace UPlant.Controllers
         {
           return _context.Accessioni.Any(e => e.id == id);
         }
-        public string nextProg(Accessioni a)
+        private string nextProg(Accessioni a)
         {
             Accessioni accessultima = ultima(a);
             string retnextprog;
@@ -930,11 +931,10 @@ namespace UPlant.Controllers
             }
             return retnextprog;
         }
-        public string nextIpen(Accessioni a)
+        private string nextIpen(Accessioni a)
         {
-            string username = UPlant.Services.UserIdentityHelper.GetUsername(User);
-            Guid organizzazione = _context.Users.Where(a => a.UnipiUserName == username).Select(a => a.Organizzazione).FirstOrDefault();
-            string prefissoipen = _context.Organizzazioni.Where(a => a.id == organizzazione).Select(a => a.prefissoIpen).FirstOrDefault();
+            string prefissoipen = _context.Organizzazioni.Where(item => item.id == a.organizzazione)
+                .Select(item => item.prefissoIpen).FirstOrDefault();
             Accessioni accessultima = ultima(a);
             string retnextipen;
             if (a.nazione == "NN")
@@ -966,12 +966,11 @@ namespace UPlant.Controllers
             return retnextipen;
 
         }
-        public Accessioni ultima(Accessioni a)
+        private Accessioni ultima(Accessioni a)
         {
             int anno = a.dataAcquisizione.Year;
-            string username = UPlant.Services.UserIdentityHelper.GetUsername(User);
-            Guid organizzazione = _context.Users.Where(a => a.UnipiUserName == username).Select(a => a.Organizzazione).FirstOrDefault();
-            return _context.Accessioni.Where(c => c.dataAcquisizione.Year == anno && c.organizzazione == organizzazione).OrderByDescending(c => c.progressivo).FirstOrDefault();
+            return _context.Accessioni.Where(c => c.dataAcquisizione.Year == anno && c.organizzazione == a.organizzazione)
+                .OrderByDescending(c => c.progressivo).FirstOrDefault();
         }
 
         public async Task<IActionResult> ValidaAccessione(Guid? id)

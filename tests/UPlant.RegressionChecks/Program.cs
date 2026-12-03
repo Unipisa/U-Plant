@@ -39,6 +39,38 @@ void Check(bool condition, string name)
 
 Check(new AppSettings().LabelPrinting.ShowDialog, "Label printing defaults to a popup");
 Check(!new AppSettings().LabelPrinting.BluetoothOnWindows, "Windows Bluetooth printing is opt-in");
+var configuredDeveloper = new ClaimsPrincipal(new ClaimsIdentity(
+    [new Claim("UnipiUserID", "developer@university.example")], "portal"));
+var otherAdministrator = new ClaimsPrincipal(new ClaimsIdentity(
+    [new Claim("UnipiUserID", "colleague"), new Claim("family_name", "Picconi"), new Claim(ClaimTypes.Role, "Administrator")], "portal"));
+Check(DeveloperAccount.IsAuthorized(configuredDeveloper, "developer"), "The configured developer account can manage organizations");
+Check(!DeveloperAccount.IsAuthorized(configuredDeveloper, null) && !DeveloperAccount.IsAuthorized(otherAdministrator, "developer"),
+    "An administrator or a matching surname cannot manage organizations without the configured username");
+Check(DeveloperAccount.IsAuthorized(configuredDeveloper, "developer@university.example")
+    && !DeveloperAccount.IsAuthorized(configuredDeveloper, "developer@other.example"),
+    "A developer username configured with a domain must match that exact domain");
+var selectedOrganization = Guid.NewGuid();
+using (var db = new CheckContext(Options.Create(new AppSettings { DefaultOrganizationId = selectedOrganization })))
+{
+    ((QuerySet<Organizzazioni>)db.Organizzazioni).Rows.AddRange([
+        new Organizzazioni { id = Guid.NewGuid(), attivo = true },
+        new Organizzazioni { id = selectedOrganization, attivo = true }
+    ]);
+    var controller = new SettoriController(db);
+    var sector = new Settori { settore = "Vivaio", organizzazione = Guid.NewGuid() };
+    Check(await controller.Create(sector) is RedirectToActionResult && sector.organizzazione == selectedOrganization,
+        "Creating a sector uses the installation organization instead of the one posted by the form");
+}
+using (var db = new CheckContext())
+{
+    ((QuerySet<Organizzazioni>)db.Organizzazioni).Rows.AddRange([
+        new Organizzazioni { id = Guid.NewGuid(), attivo = true },
+        new Organizzazioni { id = Guid.NewGuid(), attivo = true }
+    ]);
+    var controller = new SettoriController(db);
+    Check(await controller.Create(new Settori { settore = "Vivaio" }) is ViewResult && db.SaveCalls == 0,
+        "An installation with multiple active organizations requires an explicit default before saving");
+}
 using (var tickets = new DymoPrintTickets())
 {
     var label = new DymoTicketLabel("Quercus ilex", "IT-UPlant", "0001", "https://portal.example/Individui/Details/test");
@@ -361,9 +393,9 @@ using (var fixture = new Fixture())
     {
         id = Fixture.SectorId, settore = "Sector", organizzazione = Fixture.OrganizationId
     });
-    Check(result is ViewResult && !controller.ModelState.IsValid &&
-        controller.ViewData["organizzazione"] != null,
-        "Sector update handles SQL errors in the form");
+    Check(result is ViewResult && !controller.ModelState.IsValid && !controller.ViewData.ContainsKey("organizzazione")
+        && !fixture.Db.ChangeTracker.Entries<Settori>().Single().Property(item => item.organizzazione).IsModified,
+        "Sector update reports SQL errors without exposing or updating its organization");
 }
 using (var fixture = new Fixture())
 {
@@ -606,7 +638,7 @@ sealed class Fixture : IDisposable
             Id = Guid.NewGuid(), UnipiUserName = "pietro.picconi", IsEnabled = true,
             Organizzazione = OrganizationId
         });
-        ((QuerySet<Organizzazioni>)Db.Organizzazioni).Rows.Add(new Organizzazioni { id = OrganizationId });
+        ((QuerySet<Organizzazioni>)Db.Organizzazioni).Rows.Add(new Organizzazioni { id = OrganizationId, attivo = true });
         ((QuerySet<Accessioni>)Db.Accessioni).Rows.Add(new Accessioni
         {
             id = AccessionId, specie = SpeciesId, specieNavigation = species,

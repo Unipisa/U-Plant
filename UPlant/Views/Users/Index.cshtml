@@ -58,9 +58,6 @@
                                 <th>
                                     @language.Getkey("Global_User_Type")
                                 </th>
-                                        <th>
-                                    @language.Getkey("Global_Organization")
-                                        </th>
                                         <th style="width:25%"></th>
                                     </tr>
                                 </thead>
@@ -101,9 +98,6 @@
                                     <td>
                                         @Html.DisplayFor(modelItem => item.TipologiaUtenteNavigation.descrizione)
                                     </td>
-                                            <td>
-                                                @Html.DisplayFor(modelItem => item.OrganizzazioneNavigation.descrizione)
-                                            </td>
                                             <td>
                                                 @if (User.IsInRole("Administrator"))
                                                 {

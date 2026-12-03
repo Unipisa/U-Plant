@@ -46,10 +46,12 @@ namespace UPlant.Controllers
         }
 
         // GET: Collezioni/Create
-        public IActionResult Create()
+        public async Task<IActionResult> Create()
         {
-            ViewData["organizzazione"] = new SelectList(_context.Organizzazioni.OrderBy(x => x.descrizione), "id", "descrizione");
-            ViewData["settore"] = new SelectList(_context.Settori, "id", "settore");
+            var organizationId = await _context.GetDefaultOrganizationIdAsync();
+            if (!organizationId.HasValue)
+                ModelState.AddModelError(string.Empty, Entities.MissingDefaultOrganization);
+            ViewData["settore"] = new SelectList(_context.Settori.Where(row => row.organizzazione == organizationId), "id", "settore");
             return View();
         }
 
@@ -58,12 +60,14 @@ namespace UPlant.Controllers
         // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Create([Bind("id,collezione,organizzazione,settore,collezione_en")] Collezioni collezioni)
+        public async Task<IActionResult> Create([Bind("id,collezione,settore,collezione_en")] Collezioni collezioni)
         {
-            if (!await _context.Organizzazioni.AnyAsync(x => x.id == collezioni.organizzazione))
+            var organizationId = await _context.GetDefaultOrganizationIdAsync();
+            if (!organizationId.HasValue)
             {
-                ModelState.AddModelError(nameof(collezioni.organizzazione), "Seleziona un'organizzazione valida.");
+                ModelState.AddModelError(string.Empty, Entities.MissingDefaultOrganization);
             }
+            collezioni.organizzazione = organizationId ?? Guid.Empty;
             if (!await _context.Settori.AnyAsync(x => x.id == collezioni.settore && x.organizzazione == collezioni.organizzazione))
             {
                 ModelState.AddModelError(nameof(collezioni.settore), "Seleziona un settore valido per l'organizzazione indicata.");
@@ -84,10 +88,7 @@ namespace UPlant.Controllers
                     ModelState.AddModelError(string.Empty, "Impossibile salvare la collezione. Verifica i dati e riprova.");
                 }
             }
-            string username = UPlant.Services.UserIdentityHelper.GetUsername(User);
-            var oggettoutente = _context.Users.Where(a => a.UnipiUserName == username);
-            ViewData["organizzazione"] = new SelectList(_context.Organizzazioni.OrderBy(x => x.descrizione), "id", "descrizione", oggettoutente.Select(x => x.Organizzazione).FirstOrDefault());
-            ViewData["settore"] = new SelectList(_context.Settori, "id", "settore", collezioni.settore);
+            ViewData["settore"] = new SelectList(_context.Settori.Where(row => row.organizzazione == organizationId), "id", "settore", collezioni.settore);
             return View(collezioni);
         }
 
@@ -104,8 +105,7 @@ namespace UPlant.Controllers
             {
                 return NotFound();
             }
-            ViewData["organizzazione"] = new SelectList(_context.Organizzazioni.OrderBy(x => x.descrizione), "id", "descrizione", collezioni.organizzazione);
-            ViewData["settore"] = new SelectList(_context.Settori, "id", "settore", collezioni.settore);
+            ViewData["settore"] = new SelectList(_context.Settori.Where(row => row.organizzazione == collezioni.organizzazione), "id", "settore", collezioni.settore);
             return View(collezioni);
         }
 
@@ -114,17 +114,17 @@ namespace UPlant.Controllers
         // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Edit(Guid id, [Bind("id,collezione,organizzazione,settore,collezione_en")] Collezioni collezioni)
+        public async Task<IActionResult> Edit(Guid id, [Bind("id,collezione,settore,collezione_en")] Collezioni collezioni)
         {
             if (id != collezioni.id)
             {
                 return NotFound();
             }
 
-            if (!await _context.Organizzazioni.AnyAsync(x => x.id == collezioni.organizzazione))
-            {
-                ModelState.AddModelError(nameof(collezioni.organizzazione), "Seleziona un'organizzazione valida.");
-            }
+            var organizationId = await _context.Collezioni.AsNoTracking().Where(row => row.id == id)
+                .Select(row => (Guid?)row.organizzazione).FirstOrDefaultAsync();
+            if (!organizationId.HasValue) return NotFound();
+            collezioni.organizzazione = organizationId.Value;
             if (!await _context.Settori.AnyAsync(x => x.id == collezioni.settore && x.organizzazione == collezioni.organizzazione))
             {
                 ModelState.AddModelError(nameof(collezioni.settore), "Seleziona un settore valido per l'organizzazione indicata.");
@@ -134,6 +134,7 @@ namespace UPlant.Controllers
                 try
                 {
                     _context.Update(collezioni);
+                    _context.Entry(collezioni).Property(item => item.organizzazione).IsModified = false;
                     await _context.SaveChangesAsync();
                     return RedirectToAction(nameof(Index));
                 }
@@ -152,8 +153,7 @@ namespace UPlant.Controllers
                     ModelState.AddModelError(string.Empty, "Impossibile aggiornare i dati. Verifica i riferimenti selezionati e riprova.");
                 }
             }
-            ViewData["organizzazione"] = new SelectList(_context.Organizzazioni.OrderBy(x => x.descrizione), "id", "descrizione", collezioni.organizzazione);
-            ViewData["settore"] = new SelectList(_context.Settori, "id", "settore", collezioni.settore);
+            ViewData["settore"] = new SelectList(_context.Settori.Where(row => row.organizzazione == organizationId), "id", "settore", collezioni.settore);
             return View(collezioni);
         }
 

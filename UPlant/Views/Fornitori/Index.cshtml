@@ -45,9 +45,6 @@
             <th>
                             Usa per interventi alberi
             </th>
-            <th>
-                            @language.Getkey("Global_Organization")
-            </th>
             <th></th>
         </tr>
     </thead>
@@ -78,9 +75,6 @@
             </td>
             <td>
                                 @(item.usaPerInterventiAlberi ? language.Getkey("Global_Yes") : language.Getkey("Global_No"))
-            </td>
-            <td>
-                @Html.DisplayFor(modelItem => item.organizzazioneNavigation.descrizione)
             </td>
             <td>
                 @if (User.IsInRole("Administrator"))

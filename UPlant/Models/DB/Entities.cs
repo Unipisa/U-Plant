@@ -6,9 +6,10 @@ namespace UPlant.Models.DB;
 
 public partial class Entities : DbContext
 {
-    public Entities(DbContextOptions<Entities> options)
+    public Entities(DbContextOptions<Entities> options, Microsoft.Extensions.Options.IOptions<UPlant.Models.AppSettings> settings = null)
         : base(options)
     {
+        ConfiguredOrganizationId = settings?.Value.DefaultOrganizationId;
     }
 
     public virtual DbSet<Accessioni> Accessioni { get; set; }

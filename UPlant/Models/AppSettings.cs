@@ -88,6 +88,8 @@ namespace UPlant.Models
 
     public class AppSettings
     {
+        public Guid? DefaultOrganizationId { get; set; }
+        public string DeveloperUsername { get; set; }
         public Application Application { get; set; }
         public Pathfile Pathfile { get; set; }
 

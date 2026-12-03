@@ -43,9 +43,6 @@ namespace UPlant.Controllers
 
         public IActionResult Create()
         {
-            string username = UPlant.Services.UserIdentityHelper.GetUsername(User);
-            var oggettoutente = _context.Users.Where(a => a.UnipiUserName == username);
-            ViewData["organizzazione"] = new SelectList(_context.Organizzazioni.OrderBy(x => x.descrizione), "id", "descrizione", oggettoutente.Select(x => x.Organizzazione).FirstOrDefault());
             var ultimo = _context.ValidazioneTassonomica.Max(x => (int?)x.ordinamento);
             ViewData["ordinesuccessivo"] = StaticUtils.GeneraSuccessivo(ultimo);
             return View();
@@ -53,8 +50,18 @@ namespace UPlant.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Create([Bind("id,organizzazione,descrizione,descrizione_en,ordinamento")] ValidazioneTassonomica validazioneTassonomica)
+        public async Task<IActionResult> Create([Bind("id,descrizione,descrizione_en,ordinamento")] ValidazioneTassonomica validazioneTassonomica)
         {
+            var defaultOrganizationId = await _context.GetDefaultOrganizationIdAsync();
+            if (defaultOrganizationId.HasValue)
+            {
+                validazioneTassonomica.organizzazione = defaultOrganizationId.Value;
+            }
+            else
+            {
+                ModelState.AddModelError(string.Empty, Entities.MissingDefaultOrganization);
+            }
+
             if (ModelState.IsValid)
             {
                 validazioneTassonomica.id = Guid.NewGuid();
@@ -63,7 +70,6 @@ namespace UPlant.Controllers
                 return RedirectToAction(nameof(Index));
             }
 
-            ViewData["organizzazione"] = new SelectList(_context.Organizzazioni.OrderBy(x => x.descrizione), "id", "descrizione", validazioneTassonomica.organizzazione);
             return View(validazioneTassonomica);
         }
 
@@ -80,13 +86,12 @@ namespace UPlant.Controllers
                 return NotFound();
             }
 
-            ViewData["organizzazione"] = new SelectList(_context.Organizzazioni.OrderBy(x => x.descrizione), "id", "descrizione", validazioneTassonomica.organizzazione);
             return View(validazioneTassonomica);
         }
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Edit(Guid id, [Bind("id,organizzazione,descrizione,descrizione_en,ordinamento")] ValidazioneTassonomica validazioneTassonomica)
+        public async Task<IActionResult> Edit(Guid id, [Bind("id,descrizione,descrizione_en,ordinamento")] ValidazioneTassonomica validazioneTassonomica)
         {
             if (id != validazioneTassonomica.id)
             {
@@ -98,6 +103,7 @@ namespace UPlant.Controllers
                 try
                 {
                     _context.Update(validazioneTassonomica);
+                    _context.Entry(validazioneTassonomica).Property(item => item.organizzazione).IsModified = false;
                     await _context.SaveChangesAsync();
                 }
                 catch (DbUpdateConcurrencyException)
@@ -113,7 +119,6 @@ namespace UPlant.Controllers
                 return RedirectToAction(nameof(Index));
             }
 
-            ViewData["organizzazione"] = new SelectList(_context.Organizzazioni.OrderBy(x => x.descrizione), "id", "descrizione", validazioneTassonomica.organizzazione);
             return View(validazioneTassonomica);
         }
 

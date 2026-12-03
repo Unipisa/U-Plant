@@ -47,9 +47,6 @@ namespace UPlant.Controllers
         // GET: TipoPrioritaAlberi/Create
         public IActionResult Create()
         {
-            string username = UPlant.Services.UserIdentityHelper.GetUsername(User);
-            var oggettoutente = _context.Users.Where(a => a.UnipiUserName == username);
-            ViewData["organizzazione"] = oggettoutente.Select(x => x.Organizzazione).FirstOrDefault();
             var ultimoord = _context.TipoPrioritaAlberi.Max(x => (int?)x.ordinamento);
             ViewData["ordinesuccessivo"] = StaticUtils.GeneraSuccessivo(ultimoord);
             var ultimoliv = _context.TipoPrioritaAlberi.Max(x => (int?)x.livello);
@@ -62,8 +59,18 @@ namespace UPlant.Controllers
         // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Create([Bind("id,descrizione,descrizione_en,organizzazione,ordinamento,livello,colore")] TipoPrioritaAlberi tipoPrioritaAlberi)
+        public async Task<IActionResult> Create([Bind("id,descrizione,descrizione_en,ordinamento,livello,colore")] TipoPrioritaAlberi tipoPrioritaAlberi)
         {
+            var defaultOrganizationId = await _context.GetDefaultOrganizationIdAsync();
+            if (defaultOrganizationId.HasValue)
+            {
+                tipoPrioritaAlberi.organizzazione = defaultOrganizationId.Value;
+            }
+            else
+            {
+                ModelState.AddModelError(string.Empty, Entities.MissingDefaultOrganization);
+            }
+
             if (ModelState.IsValid)
             {
 
@@ -72,7 +79,6 @@ namespace UPlant.Controllers
                 await _context.SaveChangesAsync();
                 return RedirectToAction(nameof(Index));
             }
-            ViewData["organizzazione"] = tipoPrioritaAlberi.organizzazione;
             return View(tipoPrioritaAlberi);
         }
 
@@ -89,7 +95,6 @@ namespace UPlant.Controllers
             {
                 return NotFound();
             }
-            ViewData["organizzazione"] = tipoPrioritaAlberi.organizzazione;
      
             return View(tipoPrioritaAlberi);
         }
@@ -99,7 +104,7 @@ namespace UPlant.Controllers
         // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Edit(Guid id, [Bind("id,descrizione,descrizione_en,organizzazione,ordinamento,livello,colore")] TipoPrioritaAlberi tipoPrioritaAlberi)
+        public async Task<IActionResult> Edit(Guid id, [Bind("id,descrizione,descrizione_en,ordinamento,livello,colore")] TipoPrioritaAlberi tipoPrioritaAlberi)
         {
             if (id != tipoPrioritaAlberi.id)
             {
@@ -111,6 +116,7 @@ namespace UPlant.Controllers
                 try
                 {
                     _context.Update(tipoPrioritaAlberi);
+                    _context.Entry(tipoPrioritaAlberi).Property(item => item.organizzazione).IsModified = false;
                     await _context.SaveChangesAsync();
                 }
                 catch (DbUpdateConcurrencyException)
@@ -126,7 +132,6 @@ namespace UPlant.Controllers
                 }
                 return RedirectToAction(nameof(Index));
             }
-            ViewData["organizzazione"] = tipoPrioritaAlberi.organizzazione;
             return View(tipoPrioritaAlberi);
         }
 
