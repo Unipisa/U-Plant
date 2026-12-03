@@ -175,7 +175,7 @@ internal sealed class TreeSearchPage : TreePage
     private async Task SearchAsync(bool append)
     {
         if (Busy || _opening) return;
-        _query.Unfocus();
+        await SearchKeyboard.DismissAsync(_query);
         var term = append ? _lastTerm : _query.Text?.Trim() ?? "";
         await RunAsync("SearchingIndividuals", async token =>
         {
@@ -211,7 +211,7 @@ internal sealed class TreeSearchPage : TreePage
         Guid? id = null;
         try
         {
-            _query.Unfocus();
+            await SearchKeyboard.DismissAsync(_query);
             id = await IndividualQrScanner.ScanAsync(Session, Translate);
         }
         catch (PermissionException) { Status("IndividualCameraPermission"); }
@@ -230,6 +230,7 @@ internal sealed class TreeSearchPage : TreePage
         _opening = true;
         try
         {
+            await SearchKeyboard.DismissAsync(_query);
             await Navigation.PushAsync(new TreeDetailsPage(Session, id, Culture.Name, Translate), animated: false);
             _reloadOnReturn = true;
         }

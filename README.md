@@ -40,7 +40,8 @@ Il progetto è OpenSource ma saremmo lieti di avere da parte vostra una segnalaz
 
 ### Opzionali
 - Stampante DYMO LabelWriter 450 oppure LabelManager Executive 640CB per etichette con QRCode
-- DYMO Connect Desktop con il relativo servizio locale attivo sul PC dell'operatore e stampante collegata via USB
+- Per la stampa USB, DYMO Connect Desktop sul PC dell’operatore con il servizio locale attivo.
+- Per la stampa Bluetooth sulla 640CB, il programma `UPlant.Dymo.Windows` sul PC dell’operatore.
 
 ---
 
@@ -97,7 +98,10 @@ Questi file **sovrascrivono** i valori del file base `appsettings.json`.
 - `AppSettings:Pathfile`
   - path filesystem per immagini/documenti e limite upload.
 - `AppSettings:LabelPrinting`
-  - popup di stampa oppure invio diretto di una copia; stampante predefinita proposta nella popup.
+  - `BluetoothOnWindows: true` abilita la stampa Bluetooth sulla DYMO 640CB da Windows.
+  - `ShowDialog` sceglie tra popup di stampa e invio diretto di una copia.
+- `AppSettings:DeveloperUsername` riserva la gestione delle organizzazioni allo username istituzionale configurato. Con il valore vuoto, la gestione rimane inaccessibile.
+- `AppSettings:DefaultOrganizationId` indica il GUID dell’organizzazione predefinita. Con il valore vuoto, UPlant usa automaticamente l’unica organizzazione attiva, se presente. [Guida alla configurazione dell’organizzazione](docs/organizzazione-installazione.md)
 - `ConnectionStrings:UPlant`
   - stringa connessione SQL Server.
 - `Wso2Auth`
@@ -116,13 +120,15 @@ Questi file **sovrascrivono** i valori del file base `appsettings.json`.
       "NomeAppLong": "UPlant - Orto Botanico",
       "UrlPrefix": "https://localhost:7038/",
       "UrlBaseCode": "https://localhost:7038/",
-      "TypeAuth": "WSO2" // possibili valori: WSO2, AZURE, SAML2
+      "TypeAuth": "WSO2"
     },
     "Pathfile": {
       "Basepath": "C:\\immagini",
       "Docs": "C:\\xlsx",
       "LimitMaxUpload": "4194304"
-    }
+    },
+    "DeveloperUsername": "",
+    "DefaultOrganizationId": ""
   },
   "ConnectionStrings": {
     "UPlant": "<connection-string-sql-server>"
@@ -135,6 +141,35 @@ Questi file **sovrascrivono** i valori del file base `appsettings.json`.
 ## Stampa etichette DYMO
 
 La stampa è disponibile dalla **Ricerca individui** e dal **Dettaglio accessione**.
+
+### Bluetooth su Windows
+
+1. **Sul PC che stampa**, scarica [UPlant-Dymo-Bluetooth-win-x64.zip](https://github.com/Unipisa/U-Plant/releases/latest/download/UPlant-Dymo-Bluetooth-win-x64.zip). Estrai tutti i file in una cartella definitiva e apri PowerShell in quella cartella.
+
+   ```powershell
+   Set-ExecutionPolicy -Scope Process -ExecutionPolicy RemoteSigned
+   .\Register-UPlantDymo.ps1 -PortalUrl 'https://uplant.miosito.it/'
+   ```
+
+   Sostituisci `https://uplant.miosito.it/` con l’indirizzo HTTPS del tuo portale. Il criterio PowerShell vale per la sessione corrente. La registrazione serve una sola volta per utente Windows e resta attiva dopo il riavvio del PC.
+2. **Sul server UPlant**, pubblica il portale aggiornato e imposta `AppSettings:LabelPrinting:BluetoothOnWindows` su `true` nei User Secrets o nella configurazione dell’ambiente.
+
+   ```json
+   {
+     "AppSettings": {
+       "LabelPrinting": {
+         "BluetoothOnWindows": true,
+         "ShowDialog": false
+       }
+     }
+   }
+   ```
+
+   Con `ShowDialog: false`, il pulsante invia una copia direttamente. Con `ShowDialog: true`, puoi indicare il numero di copie e scegliere la stampante se Windows ne rileva più di una.
+
+La stampa Bluetooth usa il programma Windows sulla postazione e funziona senza DYMO Connect Desktop. [Guida alla stampa Bluetooth](docs/stampa-etichette-dymo.md#stampa-bluetooth-su-windows)
+
+### USB
 UPlant usa il framework JavaScript DYMO Connect per comunicare con il servizio
 locale sul PC che apre il browser. Installare DYMO Connect Desktop su quel PC,
 collegare la stampante via USB e consentire al browser l'accesso al servizio locale.
@@ -154,6 +189,7 @@ o nel file specifico dell'ambiente:
 {
   "AppSettings": {
     "LabelPrinting": {
+      "BluetoothOnWindows": false,
       "ShowDialog": true,
       "PrinterName": ""
     }

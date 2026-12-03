@@ -406,6 +406,11 @@ namespace UPlant.Controllers
                         await using var imageStream = file.OpenReadStream();
                         try
                         {
+                            if (!OperatingSystem.IsWindowsVersionAtLeast(6, 1))
+                            {
+                                throw new PlatformNotSupportedException("Image uploads require Windows.");
+                            }
+
                             using var image = Image.FromStream(imageStream);
                         }
                         catch (Exception)
@@ -533,6 +538,11 @@ namespace UPlant.Controllers
         {
             try
             {
+                if (!OperatingSystem.IsWindowsVersionAtLeast(6, 1))
+                {
+                    throw new PlatformNotSupportedException("Thumbnail rotation requires Windows.");
+                }
+
                 string path = StaticUtils.GetThumbImgPath(individuo.ToString(), img, filename, _opt.Value.Pathfile.ImagesBasePath);
                 using var imgPhoto = Image.FromFile(path);
                 imgPhoto.RotateFlip(RotateFlipType.Rotate90FlipNone);
