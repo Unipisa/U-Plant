@@ -38,6 +38,7 @@ void Check(bool condition, string name)
 }
 
 Check(new AppSettings().LabelPrinting.ShowDialog, "Label printing defaults to a popup");
+Check(!new AppSettings().LabelPrinting.BluetoothOnWindows, "Windows Bluetooth printing is opt-in");
 var noPrintingConfiguration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string>
 {
     ["AppSettings:Application:NomeAppShort"] = "Test"

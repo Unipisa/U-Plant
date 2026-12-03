@@ -83,6 +83,7 @@ namespace UPlant.Models
     {
         public bool ShowDialog { get; set; } = true;
         public string PrinterName { get; set; } = string.Empty;
+        public bool BluetoothOnWindows { get; set; }
     }
 
     public class AppSettings

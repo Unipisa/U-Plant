@@ -1,5 +1,28 @@
 # Stampa etichette con DYMO LabelManager Executive 640CB
 
+## Stampa Bluetooth su Windows
+
+Il programma `UPlant.Dymo.Windows` riceve l’etichetta dal portale e stampa via Bluetooth LE sulla 640CB con nastro da 24 mm. Per questa modalità serve il programma UPlant, senza DYMO Connect. Sul PC è necessaria una versione di Windows con Bluetooth LE e compatibile con il pacchetto pubblicato.
+
+1. Pubblica il programma Windows, oppure usa il pacchetto già compilato. Per un PC Windows x64 puoi creare un pacchetto con il runtime incluso.
+
+   ```powershell
+   dotnet publish UPlant.Dymo.Windows -c Release -r win-x64 --self-contained true
+   ```
+
+2. Copia l’intera cartella pubblicata nella posizione definitiva. Dalla stessa cartella, registra il collegamento per il tuo utente Windows con l’indirizzo HTTPS del portale, incluso il suo percorso se presente.
+
+   ```powershell
+   .\Register-UPlantDymo.ps1 -PortalUrl 'https://uplant.example.org/'
+   ```
+
+3. Sul server UPlant, imposta `AppSettings:LabelPrinting:BluetoothOnWindows` a `true` e pubblica il portale aggiornato. Il pulsante di stampa apre la finestra con la scelta tra Bluetooth e USB.
+4. Da **Ricerca individui** o **Dettaglio accessione**, premi **Stampa etichetta**, poi **Stampa via Bluetooth**. Consenti al browser di aprire il programma Windows e conferma la copia sulla stampante rilevata. Il risultato della stampa compare nel programma Windows.
+
+La modalità Bluetooth invia una copia per volta. Se vengono trovate più 640CB, lascia accesa solo quella da usare. Per rimuovere la registrazione, esegui lo stesso script con lo stesso indirizzo e aggiungi `-Unregister`.
+
+## Stampa USB
+
 UPlant usa il framework JavaScript DYMO Connect incluso nel progetto. Sul PC
 che apre il browser servono DYMO Connect Desktop, il servizio web locale attivo
 e la 640CB collegata via USB. La stampante non deve essere collegata al server.

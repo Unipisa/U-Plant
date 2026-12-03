@@ -28,7 +28,11 @@
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-secondary" data-dismiss="modal">Chiudi</button>
-                <button type="button" class="btn btn-outline-primary" id="dymo-label-refresh">Rileva stampanti</button>
+                <button type="button" class="btn btn-outline-primary" id="dymo-label-refresh">Rileva stampanti USB</button>
+                @if (printing.BluetoothOnWindows)
+                {
+                    <button type="button" class="btn btn-primary" id="dymo-label-bluetooth">Stampa via Bluetooth</button>
+                }
                 <button type="button" class="btn btn-primary" id="dymo-label-print" disabled>Stampa</button>
             </div>
         </div>
