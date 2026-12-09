@@ -154,6 +154,7 @@
                                                 data-label-url="@Url.Action("Details", "Individui", new { id = item.id }, Context.Request.Scheme)">
                                             <i class="fa-solid fa-print"></i>
                                         </button>
+                                        @await Html.PartialAsync("_DymoSeedPacketPrintButton", (item.nome_scientifico ?? item.nomeetichetta, item.ipen, item.AccessionId, (Guid?)item.id, item.shortprog, true))
                                         @if (!string.IsNullOrWhiteSpace(item.nome_scientifico))
                                         {
                                             @await Html.PartialAsync("_GravoStyleExportButton", item.id)

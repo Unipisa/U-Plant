@@ -9,6 +9,7 @@ using Microsoft.AspNetCore.Http;
 using System.IO;
 using UPlant.Models;
 using UPlant.Models.DB;
+using UPlant.Services;
 
 namespace UPlant.Controllers
 {
@@ -89,6 +90,11 @@ namespace UPlant.Controllers
 
             
         }
+
+        [HttpGet("/" + CompactLabelQr.SeedPath + "{code}", Name = CompactLabelQr.SeedRouteName)]
+        public IActionResult SeedPacket(string code) => CompactLabelQr.TryDecode(code, out var id)
+            ? RedirectToAction(nameof(Details), new { id })
+            : NotFound();
 
         // GET: Accessioni/Details/5
         public async Task<IActionResult> Details(Guid? id, string tipo)

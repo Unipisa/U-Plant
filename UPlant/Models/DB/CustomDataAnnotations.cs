@@ -16,6 +16,7 @@ namespace UPlant.Models.DB
     public partial class RisultatoRicercaInd
     {
         public Guid id { get; set; }
+        public Guid AccessionId { get; set; }
         public string progressivo { get; set; }
         public string shortprog { get; set; }
         public string ipen { get; set; }

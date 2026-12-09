@@ -1,3 +1,5 @@
+using UPlant.Services;
+
 namespace UPlant.Mobile;
 
 internal static class IndividualQrLink
@@ -10,6 +12,11 @@ internal static class IndividualQrLink
             || !string.Equals(url.IdnHost, server.IdnHost, StringComparison.OrdinalIgnoreCase))
         {
             return false;
+        }
+
+        if (url.Fragment.Length == 0 && CompactLabelQr.TryReadPath(server, url, CompactLabelQr.IndividualPath, out id))
+        {
+            return true;
         }
 
         var details = new Uri(server, "Individui/Details").AbsolutePath;

@@ -39,6 +39,7 @@ void Check(bool condition, string name)
 
 Check(new AppSettings().LabelPrinting.ShowDialog, "Label printing defaults to a popup");
 Check(!new AppSettings().LabelPrinting.BluetoothOnWindows, "Windows Bluetooth printing is opt-in");
+Check(new AppSettings().LabelPrinting.BluetoothIndividualTapeMm == 24, "Individual labels keep 24 mm until narrow tape is configured");
 var configuredDeveloper = new ClaimsPrincipal(new ClaimsIdentity(
     [new Claim("UnipiUserID", "developer@university.example")], "portal"));
 var otherAdministrator = new ClaimsPrincipal(new ClaimsIdentity(
@@ -79,6 +80,58 @@ using (var tickets = new DymoPrintTickets())
     Check(redeemed.Count(item => item == label) == 1 && tickets.Redeem(ticket) == null,
         "A Bluetooth print ticket returns the label exactly once, including concurrent redemption");
     Check(tickets.Redeem("not-a-ticket") == null, "A foreign Bluetooth print request cannot redeem a label");
+
+    var settings = new AppSettings { LabelPrinting = new LabelPrintingSettings { BluetoothOnWindows = true, ShowDialog = false } };
+    var controller = new DymoBluetoothController(tickets, Options.Create(settings))
+    {
+        ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }
+    };
+    controller.Request.Host = new HostString("portal.example");
+    var seed = controller.Issue(label.Name, label.Ipen, null, null, 2, DymoTicketLabel.Seed12) as JsonResult;
+    var seedTicket = JsonSerializer.SerializeToElement(seed?.Value).GetProperty("ticket").GetString();
+    Check(tickets.Redeem(seedTicket) is { Format: DymoTicketLabel.Seed12, Url: "", Number: "", Copies: 1, AllowPrinterSelection: false },
+        "A 12 mm seed packet sends one direct copy without QR data");
+    Check(controller.Issue(label.Name, label.Ipen, null, label.Url, 1, DymoTicketLabel.Seed12) is BadRequestResult,
+        "A seed packet rejects a QR URL");
+    var seedAccession = Guid.NewGuid();
+    var seedCode = CompactLabelQr.Encode(seedAccession);
+    var seedUrl = "https://portal.example/s/" + seedCode;
+    Check(CompactLabelQr.TryDecode(seedCode, out var accessionFromQr) && accessionFromQr == seedAccession
+        && !CompactLabelQr.TryDecode(seedCode + "=", out _), "The compact seed QR identifies its accession");
+    Check(controller.Issue(label.Name, label.Ipen, null, seedUrl, 1, DymoTicketLabel.Seed12Qr) is BadRequestResult,
+        "A 12 mm seed QR requires its test setting");
+    settings.LabelPrinting.BluetoothSeedPacketQr = true;
+    var seedQr = controller.Issue(label.Name, label.Ipen, null, seedUrl, 1, DymoTicketLabel.Seed12Qr) as JsonResult;
+    var qrTicket = JsonSerializer.SerializeToElement(seedQr?.Value).GetProperty("ticket").GetString();
+    Check(tickets.Redeem(qrTicket) is { Format: DymoTicketLabel.Seed12Qr, Number: "", Copies: 1 } qrLabel && qrLabel.Url == seedUrl,
+        "A seed QR prints one direct 12 mm label with the compact accession link");
+    Check(controller.Issue(label.Name, label.Ipen, null, label.Url, 1, DymoTicketLabel.Seed12Qr) is BadRequestResult,
+        "A seed QR rejects a URL outside the accession QR route");
+    Check(controller.Issue(label.Name, label.Ipen, label.Number, label.Url, 1, DymoTicketLabel.Individual19) is BadRequestResult,
+        "A 19 mm individual label requires the configured tape width");
+    settings.LabelPrinting.BluetoothIndividualTapeMm = 19;
+    var narrow = controller.Issue(label.Name, label.Ipen, label.Number, label.Url, 1, DymoTicketLabel.Individual19) as JsonResult;
+    var narrowTicket = JsonSerializer.SerializeToElement(narrow?.Value).GetProperty("ticket").GetString();
+    Check(tickets.Redeem(narrowTicket) is { Format: DymoTicketLabel.Individual19 } narrowLabel && narrowLabel.Url == label.Url,
+        "A 19 mm individual label keeps its individual QR URL");
+    Check(controller.Issue(label.Name, label.Ipen, label.Number, "https://different.example/Individui/Details/test", 1,
+        DymoTicketLabel.Individual19) is BadRequestResult, "A 19 mm individual label rejects QR URLs on other portals");
+    var individualUrl = "https://portal.example/i/" + CompactLabelQr.Encode(Guid.NewGuid());
+    settings.LabelPrinting.BluetoothSeedPacketQr = false;
+    Check(controller.Issue(label.Name, label.Ipen, label.Number, individualUrl, 1, DymoTicketLabel.Individual12) is BadRequestResult,
+        "A 12 mm individual QR requires the seed button QR setting");
+    settings.LabelPrinting.BluetoothSeedPacketQr = true;
+    var tiny = controller.Issue(label.Name, label.Ipen, label.Number, individualUrl, 1, DymoTicketLabel.Individual12) as JsonResult;
+    var tinyTicket = JsonSerializer.SerializeToElement(tiny?.Value).GetProperty("ticket").GetString();
+    Check(tickets.Redeem(tinyTicket) is { Format: DymoTicketLabel.Individual12 } tinyLabel && tinyLabel.Url == individualUrl
+        && tinyLabel.Number == label.Number && settings.LabelPrinting.BluetoothIndividualTapeMm == 19,
+        "The 12 mm seed button can print an individual QR alongside the 19 mm printer button");
+    Check(controller.Issue(label.Name, label.Ipen, label.Number, seedUrl, 1, DymoTicketLabel.Individual12) is BadRequestResult,
+        "A 12 mm individual label rejects seed packet links");
+    settings.LabelPrinting.ShowDialog = true;
+    Check(controller.Issue(label.Name, label.Ipen, null, null, 1, DymoTicketLabel.Seed12) is BadRequestResult
+        && controller.Issue(label.Name, label.Ipen, label.Number, label.Url, 2) is JsonResult,
+        "The existing popup keeps legacy printing and copies");
 }
 var noPrintingConfiguration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string>
 {

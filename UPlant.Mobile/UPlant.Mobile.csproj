@@ -10,12 +10,13 @@
     <Nullable>enable</Nullable>
     <ApplicationTitle>UPlant Mobile</ApplicationTitle>
     <ApplicationId>it.unipi.uplant.mobile</ApplicationId>
-    <ApplicationDisplayVersion>0.2.1</ApplicationDisplayVersion>
-    <ApplicationVersion>12</ApplicationVersion>
+    <ApplicationDisplayVersion>0.2.2</ApplicationDisplayVersion>
+    <ApplicationVersion>13</ApplicationVersion>
     <SupportedOSPlatformVersion>24.0</SupportedOSPlatformVersion>
   </PropertyGroup>
 
   <ItemGroup>
+    <Compile Include="../UPlant/Services/CompactLabelQr.cs" Link="CompactLabelQr.cs" />
     <PackageReference Include="Microsoft.Maui.Controls" Version="$(MauiVersion)" />
     <PackageReference Include="ZXing.Net" Version="0.16.9" />
     <AssemblyMetadata Include="UPlantServerUrl" Value="$(UPlantServerUrl)" />

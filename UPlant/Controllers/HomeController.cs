@@ -327,12 +327,13 @@ namespace UPlant.Controllers
             }
             var coordinateById = _context.Individui
                 .Where(i => listaind.Select(x => x.id).Contains(i.id))
-                .Select(i => new { i.id, i.latitudine, i.longitudine })
-                .ToDictionary(x => x.id, x => new { x.latitudine, x.longitudine });
+                .Select(i => new { i.id, i.accessione, i.latitudine, i.longitudine })
+                .ToDictionary(x => x.id);
 
             IEnumerable<RisultatoRicercaInd> listarisultatoricerca = listaind.Select(r => new RisultatoRicercaInd
             {
                 id = r.id,
+                AccessionId = coordinateById.GetValueOrDefault(r.id)?.accessione ?? Guid.Empty,
                 progressivo = r.progressivo,
                 shortprog = IndividualSearch.LabelNumber(r),
                 ipen = r.ipen,

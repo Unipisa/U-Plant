@@ -2,7 +2,7 @@
 
 ## Stampa Bluetooth su Windows
 
-Il programma `UPlant.Dymo.Windows` riceve l’etichetta dal portale e stampa via Bluetooth LE sulla 640CB con nastro da 24 mm. Per questa modalità serve il programma UPlant, senza DYMO Connect. Sul PC è necessaria una versione di Windows con Bluetooth LE e compatibile con il pacchetto pubblicato.
+Il programma `UPlant.Dymo.Windows` riceve l’etichetta dal portale e stampa via Bluetooth LE sulla 640CB. Per questa modalità serve il programma UPlant, senza DYMO Connect. Sul PC è necessaria una versione di Windows con Bluetooth LE e compatibile con il pacchetto pubblicato.
 
 ### Installazione sul PC che stampa
 
@@ -29,13 +29,23 @@ Pubblica il portale aggiornato e aggiungi queste chiavi dentro `AppSettings` nel
   "AppSettings": {
     "LabelPrinting": {
       "BluetoothOnWindows": true,
-      "ShowDialog": false
+      "ShowDialog": false,
+      "BluetoothIndividualTapeMm": 24
     }
   }
 }
 ```
 
-`BluetoothOnWindows` accetta i valori booleani `true` e `false`. Con `ShowDialog: false`, **Stampa etichetta** invia direttamente una copia via Bluetooth. Con `ShowDialog: true`, puoi scegliere da 1 a 20 copie. Se Windows rileva più 640CB, il programma ti chiede quale usare.
+Con `BluetoothOnWindows: true` e `ShowDialog: false`, ogni pulsante invia una copia direttamente alla 640CB.
+
+- **Icona stampante** per l’etichetta dell’individuo con nome, IPEN, progressivo e QR. La larghezza predefinita è 24 mm. Imposta `BluetoothIndividualTapeMm` a `19` per usare la cassetta da 19 mm. Il programma adatta il QR alla fascia stampabile usando moduli interi e un bordo bianco di almeno quattro moduli.
+- **Icona seme** per la bustina. Inserisci il nastro da 12 mm. L’etichetta riporta nome scientifico e IPEN, oppure il progressivo dell’accessione quando l’IPEN manca nel dettaglio. La trovi nella ricerca individui e nei dettagli di individuo e accessione.
+
+Per collaudare un QR AutoFit anche sulla bustina, imposta `BluetoothSeedPacketQr` a `true` dentro `LabelPrinting`. Sulla riga o sulla scheda di un individuo, il pulsante da 12 mm stampa anche il progressivo e il QR apre la stessa scheda del pulsante stampante. Nel dettaglio dell’accessione, il QR apre invece la scheda dell’accessione. Usa la fotocamera del telefono o, per il QR dell’individuo, una versione aggiornata di UPlant Mobile. Con `false` la bustina viene stampata con il solo testo.
+
+Inserisci la cassetta del formato scelto prima di stampare. Per i formati da 19 e 12 mm, aggiorna il portale e il programma Windows insieme. Puoi sostituire i file nella cartella già registrata.
+
+Con `ShowDialog: true`, il popup resta disponibile per l’etichetta da 24 mm e permette di scegliere da 1 a 20 copie. Se Windows rileva più 640CB, il programma ti chiede quale usare.
 
 Per la stampa diretta lascia accesa solo la 640CB da usare. Per rimuovere la registrazione, esegui lo stesso script con lo stesso indirizzo e aggiungi `-Unregister`.
 

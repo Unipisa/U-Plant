@@ -7,6 +7,9 @@
     var setting = AppSettings.Value;
     var map = setting.Maps;
     var currentCulture = language.GetCurrentCulture();
+    var canPrintLabel = User.IsInRole("Administrator") || User.IsInRole("Operator") || User.IsInRole("TreeKeeper")
+        || User.IsInRole("Discover") || User.IsInRole("Seminum") || User.IsInRole("Utility");
+    var seedIdentifier = string.IsNullOrWhiteSpace(Model.ipen) ? Model.progressivo : Model.ipen;
 }
 @await Html.PartialAsync("_DymoPrintFeedback")
 @if (TempData["MsgErr"] != null)
@@ -44,6 +47,10 @@
             <span> </span> @Html.ActionLink(@language.Getkey("Global_Go_Back"), "Index", null, null, new { @class = "btn btn-info" })
         }
 
+    }
+    @if (canPrintLabel)
+    {
+        @await Html.PartialAsync("_DymoSeedPacketPrintButton", (Model.specieNavigation?.nome_scientifico, seedIdentifier, Model.id, (Guid?)null, (string)null, false))
     }
 </p>
 
@@ -460,7 +467,7 @@
                                                    aria-label="@language.Getkey("Global_Detail") @language.Getkey("Global_Individual")">
                                                     <i class="fa-solid fa-search" aria-hidden="true"></i>
                                                 </a>
-                                                @if (User.IsInRole("Administrator") || User.IsInRole("Operator") || User.IsInRole("TreeKeeper") || User.IsInRole("Discover") || User.IsInRole("Seminum") || User.IsInRole("Utility"))
+                                                @if (canPrintLabel)
                                                 {
                                                     @await Html.PartialAsync("_DymoIndividualPrintButton", item)
                                                     @if (!string.IsNullOrWhiteSpace(Model.specieNavigation?.nome_scientifico))

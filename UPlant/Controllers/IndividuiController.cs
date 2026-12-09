@@ -15,6 +15,7 @@ using System.Drawing;
 using System.IO;
 using System.Globalization;
 using System.Text;
+using UPlant.Services;
 using Image = System.Drawing.Image;
 
 namespace UPlant.Controllers
@@ -52,6 +53,11 @@ namespace UPlant.Controllers
             }
 
         }
+        [HttpGet("/" + CompactLabelQr.IndividualPath + "{code}", Name = CompactLabelQr.IndividualRouteName)]
+        public IActionResult CompactQr(string code) => CompactLabelQr.TryDecode(code, out var id)
+            ? RedirectToAction(nameof(Details), new { id })
+            : NotFound();
+
         public async Task<IActionResult> Details(Guid? id, string tipo)
         {
             if (id == null || _context.Individui == null)
