@@ -5,8 +5,7 @@ $temporaryRoot = Join-Path ([IO.Path]::GetTempPath()) ('uplant-dymo-check-' + [g
 New-Item -ItemType Directory -Path $temporaryRoot | Out-Null
 $partial = Get-Content -Raw (Join-Path $repoRoot 'UPlant\Views\Shared\_DymoLabelPrinting.cshtml')
 $feedback = Get-Content -Raw (Join-Path $repoRoot 'UPlant\Views\Shared\_DymoPrintFeedback.cshtml')
-$partial = [regex]::Replace($partial, '^@\{[\s\S]*?\}\s*', '')
-$partial = [regex]::Replace($partial, '@if\s*\(printing\.BluetoothOnWindows\)\s*\{[^}]*\}', '')
+$partial = $partial.Substring($partial.IndexOf('<div class="modal fade"'))
 $partial = $partial.Replace('data-show-dialog="@(printing.ShowDialog ? "true" : "false")" data-printer-name="@printing.PrinterName"', '')
 $partial = $partial.Replace('data-legacy-template-url="@Url.Content("~/labels/individual-450-11352.xml")"', 'data-legacy-template-url="legacy-template"')
 $partial = [regex]::Replace($partial, '<script[\s\S]*?</script>', '')

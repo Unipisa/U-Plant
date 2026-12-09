@@ -5,7 +5,7 @@
     var printing = AppSettings.Value.LabelPrinting;
     var title = language.GetCurrentCulture() == "en-US" ? "Print seed packet label (12 mm)" : "Stampa etichetta bustina semi (12 mm)";
     var qrUrl = printing?.BluetoothSeedPacketQr == true && Model.AccessionId != Guid.Empty
-        ? Url.RouteUrl(SeedPacketQr.RouteName, new { code = SeedPacketQr.Encode(Model.AccessionId) }, Context.Request.Scheme)
+        ? Url.RouteUrl(CompactLabelQr.SeedRouteName, new { code = CompactLabelQr.Encode(Model.AccessionId) }, Context.Request.Scheme)
         : null;
 }
 @if (printing is { BluetoothOnWindows: true, ShowDialog: false }

@@ -1,9 +1,11 @@
 namespace UPlant.Services;
 
-public static class SeedPacketQr
+public static class CompactLabelQr
 {
-    public const string RouteName = "SeedPacketQr";
-    public const string RouteTemplate = "/s/{code}";
+    public const string SeedPath = "s/";
+    public const string IndividualPath = "i/";
+    public const string SeedRouteName = "SeedPacketQr";
+    public const string IndividualRouteName = "CompactIndividualQr";
 
     public static string Encode(Guid id) => Convert.ToBase64String(id.ToByteArray())[..22].Replace('+', '-').Replace('/', '_');
 
@@ -18,10 +20,11 @@ public static class SeedPacketQr
         return id != Guid.Empty && Encode(id) == code;
     }
 
-    public static bool HasPath(Uri portal, Uri url)
+    public static bool TryReadPath(Uri portal, Uri url, string relativePath, out Guid id)
     {
-        var prefix = new Uri(portal, "s/").AbsolutePath;
+        id = Guid.Empty;
+        var prefix = new Uri(portal, relativePath).AbsolutePath;
         return url.Query.Length == 0 && url.AbsolutePath.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)
-            && TryDecode(url.AbsolutePath[prefix.Length..], out _);
+            && TryDecode(url.AbsolutePath[prefix.Length..], out id);
     }
 }

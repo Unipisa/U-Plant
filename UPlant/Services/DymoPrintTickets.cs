@@ -36,6 +36,7 @@ public sealed record DymoTicketLabel(string Name, string Ipen, string Number, st
     bool AllowPrinterSelection = false, string Format = null)
 {
     public const string Individual19 = "individual-19";
+    public const string Individual12 = "individual-12";
     public const string Seed12 = "seed-12";
     public const string Seed12Qr = "seed-12-qr";
 }

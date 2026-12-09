@@ -91,8 +91,8 @@ namespace UPlant.Controllers
             
         }
 
-        [HttpGet(SeedPacketQr.RouteTemplate, Name = SeedPacketQr.RouteName)]
-        public IActionResult SeedPacket(string code) => SeedPacketQr.TryDecode(code, out var id)
+        [HttpGet("/" + CompactLabelQr.SeedPath + "{code}", Name = CompactLabelQr.SeedRouteName)]
+        public IActionResult SeedPacket(string code) => CompactLabelQr.TryDecode(code, out var id)
             ? RedirectToAction(nameof(Details), new { id })
             : NotFound();
 

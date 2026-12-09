@@ -165,6 +165,20 @@ internal static class Trial
             if (ReadQr(width, raster)?.Text != sample.Url)
                 throw new IOException($"Il QR da 12 mm non restituisce l'indirizzo dell'accessione per {portal}.");
             Console.WriteLine($"QR da 12 mm decodificato per {portal}.");
+
+            var individualId = Guid.Parse(id);
+            var individual = Sample with
+            {
+                Format = LabelRequest.Individual12,
+                Url = portal + CompactLabelQr.IndividualPath + CompactLabelQr.Encode(individualId)
+            };
+            var (individualWidth, individualRaster) = ReadRaster(WindowsLabel.Encode(individual), 60);
+            if (ReadQr(individualWidth, individualRaster)?.Text is not { } link
+                || !IndividualQrLink.TryParse(new Uri(portal), link, out var decodedId) || decodedId != individualId
+                || IndividualQrLink.TryParse(new Uri(portal), sample.Url, out _)
+                || IndividualQrLink.TryParse(new Uri(portal + "altro/"), link, out _))
+                throw new IOException($"Il QR da 12 mm non identifica correttamente l'individuo per {portal}.");
+            Console.WriteLine($"QR individuo da 12 mm decodificato per {portal}.");
         }
         Console.WriteLine("Verifica raster riuscita per i formati da 19 e 12 mm.");
     }
@@ -173,7 +187,7 @@ internal static class Trial
     {
         Format = LabelRequest.Seed12Qr,
         Number = "",
-        Url = portal + "s/" + SeedPacketQr.Encode(Guid.Parse("d53f5c64-304f-4982-af69-51558d5eddd3"))
+        Url = portal + CompactLabelQr.SeedPath + CompactLabelQr.Encode(Guid.Parse("d53f5c64-304f-4982-af69-51558d5eddd3"))
     };
 
     private static (int Width, byte[] Pixels) ReadRaster(byte[][] packets, int printableRows)

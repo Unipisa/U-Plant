@@ -1,10 +1,17 @@
+@using UPlant.Services
 @{
     var printing = AppSettings.Value.LabelPrinting ?? new LabelPrintingSettings();
+    var individualFormat = printing.ShowDialog ? null : printing.BluetoothIndividualTapeMm switch
+    {
+        12 => DymoTicketLabel.Individual12,
+        19 => DymoTicketLabel.Individual19,
+        _ => null
+    };
 }
 @if (printing.BluetoothOnWindows)
 {
     <form id="dymo-bluetooth-ticket" action="@Url.Action("Issue", "DymoBluetooth")" method="post"
-          data-individual-format="@(!printing.ShowDialog && printing.BluetoothIndividualTapeMm == 19 ? UPlant.Services.DymoTicketLabel.Individual19 : null)" hidden>
+          data-individual-format="@individualFormat" hidden>
         @Html.AntiForgeryToken()
     </form>
 }

@@ -10,6 +10,7 @@ internal sealed record LabelRequest(string Name, string Ipen, string Number, str
     private const string LegacyPrefix = "uplant-dymo://print/v2/";
     private const string TapePrefix = "uplant-dymo://print/v3/";
     public const string Individual19 = "individual-19";
+    public const string Individual12 = "individual-12";
     public const string Seed12 = "seed-12";
     public const string Seed12Qr = "seed-12-qr";
 
@@ -35,7 +36,7 @@ internal sealed record LabelRequest(string Name, string Ipen, string Number, str
         if (label == null || !ValidText(label.Name, 240) || !ValidText(label.Ipen, 120)
             || !ValidText(label.Number, 80) || label.Copies is < 1 or > 20
             || (!label.AllowPrinterSelection && label.Copies != 1)
-            || (tapeFormat ? label.AllowPrinterSelection || label.Format is not (Individual19 or Seed12 or Seed12Qr) : label.Format != null)
+            || (tapeFormat ? label.AllowPrinterSelection || label.Format is not (Individual19 or Individual12 or Seed12 or Seed12Qr) : label.Format != null)
             || !HasLabelContent(label, portal!))
             throw new FormatException("L'etichetta non appartiene al portale UPlant configurato o contiene dati non validi.");
         return label;
@@ -59,7 +60,12 @@ internal sealed record LabelRequest(string Name, string Ipen, string Number, str
         if (!Uri.TryCreate(label.Url, UriKind.Absolute, out var address) || address.UserInfo.Length != 0
             || address.Fragment.Length != 0 || !portal.GetLeftPart(UriPartial.Authority)
                 .Equals(address.GetLeftPart(UriPartial.Authority), StringComparison.OrdinalIgnoreCase)) return false;
-        return seed ? SeedPacketQr.HasPath(portal, address) : HasIndividualPath(portal, address);
+        return label.Format switch
+        {
+            Seed12Qr => CompactLabelQr.TryReadPath(portal, address, CompactLabelQr.SeedPath, out _),
+            Individual12 => CompactLabelQr.TryReadPath(portal, address, CompactLabelQr.IndividualPath, out _),
+            _ => HasIndividualPath(portal, address)
+        };
     }
 
     private static bool HasIndividualPath(Uri portal, Uri url)

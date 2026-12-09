@@ -16,6 +16,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <Compile Include="../UPlant/Services/CompactLabelQr.cs" Link="CompactLabelQr.cs" />
     <PackageReference Include="Microsoft.Maui.Controls" Version="$(MauiVersion)" />
     <PackageReference Include="ZXing.Net" Version="0.16.9" />
     <AssemblyMetadata Include="UPlantServerUrl" Value="$(UPlantServerUrl)" />

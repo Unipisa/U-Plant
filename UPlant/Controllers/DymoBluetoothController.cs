@@ -26,9 +26,10 @@ public sealed class DymoBluetoothController(DymoPrintTickets tickets, IOptions<A
         ipen ??= "";
         number ??= "";
         if (!Valid(name, 240) || !Valid(ipen, 120) || !Valid(number, 80)
-            || format is not (null or DymoTicketLabel.Individual19 or DymoTicketLabel.Seed12 or DymoTicketLabel.Seed12Qr)
+            || format is not (null or DymoTicketLabel.Individual19 or DymoTicketLabel.Individual12 or DymoTicketLabel.Seed12 or DymoTicketLabel.Seed12Qr)
             || (printing.ShowDialog && format != null)
-            || (format == DymoTicketLabel.Individual19 && printing.BluetoothIndividualTapeMm != 19)) return BadRequest();
+            || (format == DymoTicketLabel.Individual19 && printing.BluetoothIndividualTapeMm != 19)
+            || (format == DymoTicketLabel.Individual12 && printing.BluetoothIndividualTapeMm != 12)) return BadRequest();
 
         if (format == DymoTicketLabel.Seed12)
         {
@@ -44,11 +45,14 @@ public sealed class DymoBluetoothController(DymoPrintTickets tickets, IOptions<A
                 StringComparison.OrdinalIgnoreCase))
             return BadRequest();
 
-        if (format == DymoTicketLabel.Seed12Qr)
+        if (format is DymoTicketLabel.Seed12Qr or DymoTicketLabel.Individual12)
         {
             var portalPath = new Uri(portal, Request.PathBase.ToUriComponent().TrimEnd('/') + "/");
-            if (!printing.BluetoothSeedPacketQr || string.IsNullOrWhiteSpace(name) || string.IsNullOrWhiteSpace(ipen)
-                || !string.IsNullOrEmpty(number) || !SeedPacketQr.HasPath(portalPath, address)) return BadRequest();
+            var seed = format == DymoTicketLabel.Seed12Qr;
+            if ((seed && (!printing.BluetoothSeedPacketQr || string.IsNullOrWhiteSpace(name) || string.IsNullOrWhiteSpace(ipen)
+                    || !string.IsNullOrEmpty(number)))
+                || !CompactLabelQr.TryReadPath(portalPath, address, seed ? CompactLabelQr.SeedPath : CompactLabelQr.IndividualPath, out _))
+                return BadRequest();
         }
 
         return IssueTicket(new DymoTicketLabel(name, ipen, number, address.AbsoluteUri,

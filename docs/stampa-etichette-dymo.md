@@ -38,7 +38,7 @@ Pubblica il portale aggiornato e aggiungi queste chiavi dentro `AppSettings` nel
 
 Con `BluetoothOnWindows: true` e `ShowDialog: false`, ogni pulsante invia una copia direttamente alla 640CB.
 
-- **Icona stampante** per l’etichetta dell’individuo. Usa il nastro da 24 mm con il QR. Per il collaudo con nastro da 19 mm, imposta `BluetoothIndividualTapeMm` a `19`. Il programma adatta il QR alla fascia stampabile usando moduli interi e un bordo bianco di almeno quattro moduli. Verifica sul nastro che il QR si legga e apra la scheda corretta. Imposta `24` per tornare al formato originale.
+- **Icona stampante** per l’etichetta dell’individuo con nome, IPEN, progressivo e QR. La larghezza predefinita è 24 mm. Per il collaudo imposta `BluetoothIndividualTapeMm` a `19` o `12` e inserisci la cassetta corrispondente. Il programma adatta il QR alla fascia stampabile usando moduli interi e un bordo bianco di almeno quattro moduli. Il formato da 12 mm usa un collegamento più breve alla stessa scheda. Puoi leggerlo con la fotocamera del telefono o con una versione aggiornata di UPlant Mobile.
 - **Icona seme** per la bustina. Inserisci il nastro da 12 mm. L’etichetta riporta nome scientifico e IPEN, oppure il progressivo dell’accessione quando l’IPEN manca nel dettaglio. La trovi nella ricerca individui e nei dettagli di individuo e accessione.
 
 Per collaudare un QR AutoFit anche sulla bustina, imposta `BluetoothSeedPacketQr` a `true` dentro `LabelPrinting`. Il QR contiene un collegamento breve alla scheda dell’accessione. Prova a leggerlo con la fotocamera del telefono. Con `false` la bustina viene stampata con il solo testo.

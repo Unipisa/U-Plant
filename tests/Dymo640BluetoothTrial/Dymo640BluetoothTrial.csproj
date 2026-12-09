@@ -13,6 +13,6 @@
     <Compile Include="../../UPlant.Dymo.Windows/WindowsDymo640.cs" Link="WindowsDymo640.cs" />
     <Compile Include="../../UPlant.Dymo.Windows/LabelRequest.cs" Link="LabelRequest.cs" />
     <Compile Include="../../UPlant.Dymo.Windows/WindowsLabel.cs" Link="WindowsLabel.cs" />
-    <Compile Include="../../UPlant/Services/SeedPacketQr.cs" Link="SeedPacketQr.cs" />
+    <Compile Include="../../UPlant/Services/CompactLabelQr.cs" Link="CompactLabelQr.cs" />
   </ItemGroup>
 </Project>

@@ -20,19 +20,20 @@ internal static class WindowsLabel
         var (printableRows, fontSize, linePitch) = label.Format switch
         {
             LabelRequest.Individual19 => (100, 24, 28),
+            LabelRequest.Individual12 => (60, 16, 19),
             LabelRequest.Seed12 or LabelRequest.Seed12Qr => (60, 20, 25),
             null => (height, 30, 36),
             _ => throw new FormatException("Formato etichetta non riconosciuto.")
         };
         var seed = label.Format is LabelRequest.Seed12 or LabelRequest.Seed12Qr;
-        var narrowQr = label.Format is LabelRequest.Individual19 or LabelRequest.Seed12Qr;
+        var narrowQr = label.Format != null;
         var qr = label.Format == LabelRequest.Seed12 ? null
             : narrowQr ? CreateNarrowQr(label.Url, printableRows) : CreateLegacyQr(label.Url);
         var module = qr == null ? 0 : narrowQr
             ? NarrowModuleSize(qr, printableRows)
             : Math.Min(height / qr.Height, 156 / (qr.Width + 2 * QuietZoneModules));
         if (qr != null && module < 2)
-            throw new FormatException($"L'indirizzo è troppo lungo per il QR da {(seed ? 12 : narrowQr ? 19 : 24)} mm.");
+            throw new FormatException($"L'indirizzo è troppo lungo per il QR da {(printableRows == 60 ? 12 : narrowQr ? 19 : 24)} mm.");
         var textLeft = qr == null ? 12 : narrowQr ? 12 + (qr.Width + 2 * QuietZoneModules) * module : 156;
 
         string[] lines = seed ? [label.Name, label.Ipen] : [label.Name, label.Ipen, label.Number];
