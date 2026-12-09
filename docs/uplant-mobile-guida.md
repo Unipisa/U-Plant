@@ -16,6 +16,8 @@ UPlant Mobile permette di consultare gli individui, stampare le etichette con la
 2. Usa **Ricerca avanzata** se vuoi restringere la ricerca per **Settore** o **Collezione**. I suggerimenti del nome compaiono da tre caratteri. Quando ne selezioni uno, la ricerca parte e la tastiera si chiude.
 3. Nella scheda puoi consultare progressivo, IPEN, settore, collezione, storico e gli elenchi di immagini e documenti.
 
+Dalla versione **0.2.2**, **Leggi QR** riconosce anche il collegamento breve stampato sull’etichetta dell’individuo da 12 mm. Per leggere un QR di un altro portale, tocca **Esci dall’app**, inserisci l’indirizzo HTTPS completo di quel portale e accedi di nuovo. Il QR della bustina stampata dal dettaglio dell’accessione apre l’accessione nel browser con la fotocamera del telefono.
+
 Se il profilo consente la modifica, trovi tre pulsanti nella scheda.
 
 - **+ Storico** aggiunge una riga di storico. Seleziona stato e condizione, descrivi le operazioni colturali e tocca **Salva**. La riga riporta l’utente che l’ha registrata.
