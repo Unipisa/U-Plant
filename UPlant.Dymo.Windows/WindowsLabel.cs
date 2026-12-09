@@ -75,6 +75,18 @@ internal static class WindowsLabel
         var low = CreateQrWriterMatrix(url, ErrorCorrectionLevel.L);
         var best = NarrowModuleSize(low, rows) > NarrowModuleSize(medium, rows) ? low : medium;
 
+        // The scheme and host are case-insensitive. Uppercase lets ZXing encode the authority
+        // in alphanumeric mode while preserving the case-sensitive path and accession/individual code.
+        if (NarrowModuleSize(best, rows) < 2 && Uri.TryCreate(url, UriKind.Absolute, out var address))
+        {
+            var optimizedUrl = address.GetLeftPart(UriPartial.Authority).ToUpperInvariant() + address.PathAndQuery;
+            foreach (var correction in new[] { ErrorCorrectionLevel.M, ErrorCorrectionLevel.L })
+            {
+                var optimized = CreateQrWriterMatrix(optimizedUrl, correction, compact: true);
+                if (NarrowModuleSize(optimized, rows) > NarrowModuleSize(best, rows)) best = optimized;
+            }
+        }
+
         // The portal accepts the same GUID without hyphens. Use that URI only if it permits larger modules.
         var compactUrl = CompactIndividualUrl(url);
         if (compactUrl != url)
@@ -112,11 +124,12 @@ internal static class WindowsLabel
         return url;
     }
 
-    private static BitMatrix CreateQrWriterMatrix(string url, ErrorCorrectionLevel correction) =>
+    private static BitMatrix CreateQrWriterMatrix(string url, ErrorCorrectionLevel correction, bool compact = false) =>
         new QRCodeWriter().encode(url, BarcodeFormat.QR_CODE, 0, 0, new Dictionary<EncodeHintType, object>
         {
             [EncodeHintType.MARGIN] = 0,
-            [EncodeHintType.ERROR_CORRECTION] = correction
+            [EncodeHintType.ERROR_CORRECTION] = correction,
+            [EncodeHintType.QR_COMPACT] = compact
         });
 
     private static BitMatrix CreateLegacyQr(string url)

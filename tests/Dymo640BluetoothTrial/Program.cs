@@ -158,11 +158,11 @@ internal static class Trial
         }), 60);
         if (ReadQr(seedWidth, seedRaster) != null)
             throw new IOException("L'etichetta da 12 mm contiene un QR.");
-        foreach (var portal in new[] { "https://localhost:7038/", "https://uplant.sma.unipi.it/" })
+        foreach (var portal in new[] { "https://localhost:7038/", "https://uplant.sma.unipi.it/", "https://dev3.adm.unipi.it/UPlant/" })
         {
             var sample = SeedQrSample(portal);
             var (width, raster) = ReadRaster(WindowsLabel.Encode(sample), 60);
-            if (ReadQr(width, raster)?.Text != sample.Url)
+            if (!Uri.TryCreate(ReadQr(width, raster)?.Text, UriKind.Absolute, out var seedUri) || seedUri != new Uri(sample.Url))
                 throw new IOException($"Il QR da 12 mm non restituisce l'indirizzo dell'accessione per {portal}.");
             Console.WriteLine($"QR da 12 mm decodificato per {portal}.");
 
