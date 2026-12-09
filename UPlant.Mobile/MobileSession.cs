@@ -131,6 +131,15 @@ internal sealed class MobileSession(Uri server) : IDisposable
         }
     }
 
+    public async Task<string?> DownloadAttachmentAsync(Guid id, Guid attachmentId, bool image, Stream destination, CancellationToken token)
+    {
+        var path = $"mobile/individuals/{id:D}/{(image ? "images" : "documents")}/{attachmentId:D}";
+        using var response = await _client.GetAsync(path, HttpCompletionOption.ResponseHeadersRead, token);
+        response.EnsureSuccessStatusCode();
+        await response.Content.CopyToAsync(destination, token);
+        return response.Content.Headers.ContentType?.MediaType;
+    }
+
     private async Task SendIndividualAsync(string path, HttpContent content, CancellationToken token)
     {
         using var request = new HttpRequestMessage(HttpMethod.Post, path) { Content = content };
@@ -168,7 +177,7 @@ internal sealed record IndividualDetails(string? ScientificName, string? Number,
     string? Collection, DateTime PropagationDate, string? Notes, bool CanEdit, HistoryRow[] History,
     IndividualAttachment[] Documents, IndividualAttachment[] Images);
 internal sealed record HistoryRow(DateTime Date, string? Notes, string? State, string? Condition, string? User, Guid StateId, Guid ConditionId);
-internal sealed record IndividualAttachment(string Name, string? Description, DateTime Date);
+internal sealed record IndividualAttachment(string Name, string? Description, DateTime Date, Guid Id = default);
 internal sealed record HistoryChoices(IndividualFilter[] States, IndividualFilter[] Conditions);
 internal sealed record HistoryInput(Guid OperationId, Guid State, Guid Condition, string Notes);
 internal sealed record TreeResults(TreeRow[] Items, bool HasMore);

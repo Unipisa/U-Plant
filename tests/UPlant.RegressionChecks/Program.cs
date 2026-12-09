@@ -564,6 +564,27 @@ using (var db = new CheckContext())
         Check(document.nomefile == "scheda.txt" && document.utenteAcquisizione == user.Id
             && File.ReadAllText(Path.Combine(folder, document.nomefileFisico)) == "Campione",
             "The document is stored under the individual's configured folder, with its author and original name");
+        ((QuerySet<Documenti>)db.Documenti).Rows.Add(document);
+        role.Descr = "Reader";
+        var details = (JsonResult)await controller.Details(individual.id, default);
+        Check(((MobileIndividualDetailsController.IndividualDetails)details.Value).Documents.Single().Id == document.id,
+            "The mobile document list exposes the ID needed to open it");
+        var download = await controller.DownloadDocument(individual.id, document.id, default) as FileStreamResult;
+        using (var downloaded = new StreamReader(download.FileStream))
+        {
+            Check(download.FileDownloadName == "scheda.txt" && download.ContentType == "text/plain"
+                && await downloaded.ReadToEndAsync() == "Campione", "A reader can open the original document with its MIME type");
+        }
+        Check(await controller.DownloadDocument(Guid.NewGuid(), document.id, default) is NotFoundResult,
+            "A document ID cannot be downloaded through another individual");
+        ((QuerySet<Documenti>)db.Documenti).Rows.Add(new Documenti
+        {
+            id = Guid.NewGuid(), nomefileFisico = "../" + document.nomefileFisico, IndividuoId = individual.id, tipoEntita = "Individuo"
+        });
+        var invalidDocument = ((QuerySet<Documenti>)db.Documenti).Rows[^1];
+        Check(await controller.DownloadDocument(individual.id, invalidDocument.id, default) is NotFoundResult,
+            "An invalid stored document path is rejected");
+        role.Descr = "Operator";
         if (OperatingSystem.IsWindows())
         {
             using var png = new MemoryStream();
@@ -583,7 +604,25 @@ using (var db = new CheckContext())
                 && File.Exists(Path.Combine(photoFolder, "thumb", photoRecord.nomefile))
                 && photoRecord is { visibile: false, credits: "Orto botanico", autore: "Mobile Test" },
                 "The image and thumbnail use the existing server folder and private visibility");
+            ((QuerySet<ImmaginiIndividuo>)db.ImmaginiIndividuo).Rows.Add(photoRecord);
+            role.Descr = "Reader";
+            details = (JsonResult)await controller.Details(individual.id, default);
+            Check(((MobileIndividualDetailsController.IndividualDetails)details.Value).Images.Single().Id == photoRecord.id,
+                "The mobile image list exposes the ID needed for the preview");
+            var image = await controller.DownloadImage(individual.id, photoRecord.id, default) as FileStreamResult;
+            await using (var stream = image.FileStream)
+            {
+                Check(image.ContentType == "image/jpeg" && stream.ReadByte() == 0xff && stream.ReadByte() == 0xd8,
+                    "A reader can load the full image for the selected individual");
+            }
+            Check(await controller.DownloadImage(Guid.NewGuid(), photoRecord.id, default) is NotFoundResult,
+                "An image ID cannot be previewed through another individual");
+            role.Descr = "Operator";
         }
+        user.IsEnabled = false;
+        Check(await controller.DownloadDocument(individual.id, document.id, default) is ForbidResult,
+            "A disabled account cannot open a mobile attachment");
+        user.IsEnabled = true;
         db.FailSave = true;
         try { await controller.AddDocument(individual.id, input, default); }
         catch (DbUpdateException) { }

@@ -88,6 +88,10 @@
   <data name="IndividualHistory" xml:space="preserve"><value>History</value></data>
   <data name="IndividualImages" xml:space="preserve"><value>Images</value></data>
   <data name="IndividualDocuments" xml:space="preserve"><value>Documents</value></data>
+  <data name="IndividualLoadingAttachment" xml:space="preserve"><value>Opening attachment…</value></data>
+  <data name="IndividualAttachmentUnavailable" xml:space="preserve"><value>Could not open the attachment. Check your connection or refresh the record.</value></data>
+  <data name="IndividualAttachmentViewerUnavailable" xml:space="preserve"><value>No app on this device can open this type of document.</value></data>
+  <data name="IndividualCloseAttachment" xml:space="preserve"><value>Close</value></data>
   <data name="IndividualDescription" xml:space="preserve"><value>Description</value></data>
   <data name="IndividualEmptyList" xml:space="preserve"><value>No entries.</value></data>
   <data name="IndividualSave" xml:space="preserve"><value>Save</value></data>

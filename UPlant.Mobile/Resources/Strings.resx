@@ -88,6 +88,10 @@
   <data name="IndividualHistory" xml:space="preserve"><value>Storico</value></data>
   <data name="IndividualImages" xml:space="preserve"><value>Immagini</value></data>
   <data name="IndividualDocuments" xml:space="preserve"><value>Documenti</value></data>
+  <data name="IndividualLoadingAttachment" xml:space="preserve"><value>Apertura dell’allegato…</value></data>
+  <data name="IndividualAttachmentUnavailable" xml:space="preserve"><value>Impossibile aprire l’allegato. Controlla la connessione o aggiorna la scheda.</value></data>
+  <data name="IndividualAttachmentViewerUnavailable" xml:space="preserve"><value>Sul telefono non è disponibile un’app per aprire questo tipo di documento.</value></data>
+  <data name="IndividualCloseAttachment" xml:space="preserve"><value>Chiudi</value></data>
   <data name="IndividualDescription" xml:space="preserve"><value>Descrizione</value></data>
   <data name="IndividualEmptyList" xml:space="preserve"><value>Nessuna voce.</value></data>
   <data name="IndividualSave" xml:space="preserve"><value>Salva</value></data>

@@ -14,7 +14,9 @@ UPlant Mobile permette di consultare gli individui, stampare le etichette con la
 
 1. Apri **Individuo**. Tocca **Leggi QR**, autorizza la fotocamera e inquadra il codice dell’etichetta del portale configurato. Puoi anche inserire il **Nome scientifico**, scegliere un suggerimento o toccare **Cerca**, poi aprire il risultato con **Apri scheda**.
 2. Usa **Ricerca avanzata** se vuoi restringere la ricerca per **Settore** o **Collezione**. I suggerimenti del nome compaiono da tre caratteri. Quando ne selezioni uno, la ricerca parte e la tastiera si chiude.
-3. Nella scheda puoi consultare progressivo, IPEN, settore, collezione, storico e gli elenchi di immagini e documenti.
+3. Nella scheda puoi consultare progressivo, IPEN, settore, collezione e storico. Tocca il nome di un’immagine per vederla in UPlant Mobile. Tocca il nome di un documento per aprirlo con un’app compatibile sul telefono.
+
+L’apertura degli allegati richiede UPlant Mobile **0.2.3** e il portale aggiornato.
 
 Dalla versione **0.2.2**, **Leggi QR** riconosce anche il collegamento breve stampato sull’etichetta dell’individuo da 12 mm. Per leggere un QR di un altro portale, tocca **Esci dall’app**, inserisci l’indirizzo HTTPS completo di quel portale e accedi di nuovo. Il QR della bustina stampata dal dettaglio dell’accessione apre l’accessione nel browser con la fotocamera del telefono.
 
