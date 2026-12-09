@@ -117,13 +117,15 @@ using (var tickets = new DymoPrintTickets())
     Check(controller.Issue(label.Name, label.Ipen, label.Number, "https://different.example/Individui/Details/test", 1,
         DymoTicketLabel.Individual19) is BadRequestResult, "A 19 mm individual label rejects QR URLs on other portals");
     var individualUrl = "https://portal.example/i/" + CompactLabelQr.Encode(Guid.NewGuid());
+    settings.LabelPrinting.BluetoothSeedPacketQr = false;
     Check(controller.Issue(label.Name, label.Ipen, label.Number, individualUrl, 1, DymoTicketLabel.Individual12) is BadRequestResult,
-        "A 12 mm individual label requires the configured tape width");
-    settings.LabelPrinting.BluetoothIndividualTapeMm = 12;
+        "A 12 mm individual QR requires the seed button QR setting");
+    settings.LabelPrinting.BluetoothSeedPacketQr = true;
     var tiny = controller.Issue(label.Name, label.Ipen, label.Number, individualUrl, 1, DymoTicketLabel.Individual12) as JsonResult;
     var tinyTicket = JsonSerializer.SerializeToElement(tiny?.Value).GetProperty("ticket").GetString();
     Check(tickets.Redeem(tinyTicket) is { Format: DymoTicketLabel.Individual12 } tinyLabel && tinyLabel.Url == individualUrl
-        && tinyLabel.Number == label.Number, "A 12 mm individual label contains its compact QR and individual number");
+        && tinyLabel.Number == label.Number && settings.LabelPrinting.BluetoothIndividualTapeMm == 19,
+        "The 12 mm seed button can print an individual QR alongside the 19 mm printer button");
     Check(controller.Issue(label.Name, label.Ipen, label.Number, seedUrl, 1, DymoTicketLabel.Individual12) is BadRequestResult,
         "A 12 mm individual label rejects seed packet links");
     settings.LabelPrinting.ShowDialog = true;

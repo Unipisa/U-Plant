@@ -7,8 +7,6 @@
     var hasScientificName = !string.IsNullOrWhiteSpace(Model.accessioneNavigation?.specieNavigation?.nome_scientifico);
     var canPrintLabel = User.IsInRole("Administrator") || User.IsInRole("Operator") || User.IsInRole("TreeKeeper")
         || User.IsInRole("Discover") || User.IsInRole("Seminum") || User.IsInRole("Utility");
-    var accession = Model.accessioneNavigation;
-    var seedIdentifier = string.IsNullOrWhiteSpace(accession?.ipen) ? accession?.progressivo : accession.ipen;
 }
 @if (TempData["MsgErr"] != null)
 {
@@ -74,7 +72,6 @@
                             @if (canPrintLabel)
                             {
                                 @await Html.PartialAsync("_DymoIndividualPrintButton", Model)
-                                @await Html.PartialAsync("_DymoSeedPacketPrintButton", (accession?.specieNavigation?.nome_scientifico, seedIdentifier, Model.accessione, true))
                             }
                             @await Html.PartialAsync("_GravoStyleExportButton", Model.id)
                         </span>

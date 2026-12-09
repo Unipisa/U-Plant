@@ -50,7 +50,7 @@
     }
     @if (canPrintLabel)
     {
-        @await Html.PartialAsync("_DymoSeedPacketPrintButton", (Model.specieNavigation?.nome_scientifico, seedIdentifier, Model.id, false))
+        @await Html.PartialAsync("_DymoSeedPacketPrintButton", (Model.specieNavigation?.nome_scientifico, seedIdentifier, Model.id, (Guid?)null, (string)null, false))
     }
 </p>
 

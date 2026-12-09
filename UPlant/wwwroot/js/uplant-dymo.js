@@ -44,7 +44,7 @@
         fields.set('ipen', clean(data.labelIpen));
         fields.set('number', clean(data.labelProgressivo));
         if (format !== 'seed-12') {
-            const url = new URL(format === 'individual-12' ? data.labelCompactUrl : data.labelUrl, document.baseURI);
+            const url = new URL(data.labelUrl, document.baseURI);
             if (url.protocol !== 'https:' || url.origin !== window.location.origin || url.username || url.password) {
                 throw new Error('Il collegamento dell’etichetta deve appartenere a questo portale HTTPS.');
             }

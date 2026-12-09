@@ -28,8 +28,7 @@ public sealed class DymoBluetoothController(DymoPrintTickets tickets, IOptions<A
         if (!Valid(name, 240) || !Valid(ipen, 120) || !Valid(number, 80)
             || format is not (null or DymoTicketLabel.Individual19 or DymoTicketLabel.Individual12 or DymoTicketLabel.Seed12 or DymoTicketLabel.Seed12Qr)
             || (printing.ShowDialog && format != null)
-            || (format == DymoTicketLabel.Individual19 && printing.BluetoothIndividualTapeMm != 19)
-            || (format == DymoTicketLabel.Individual12 && printing.BluetoothIndividualTapeMm != 12)) return BadRequest();
+            || (format == DymoTicketLabel.Individual19 && printing.BluetoothIndividualTapeMm != 19)) return BadRequest();
 
         if (format == DymoTicketLabel.Seed12)
         {
@@ -49,8 +48,8 @@ public sealed class DymoBluetoothController(DymoPrintTickets tickets, IOptions<A
         {
             var portalPath = new Uri(portal, Request.PathBase.ToUriComponent().TrimEnd('/') + "/");
             var seed = format == DymoTicketLabel.Seed12Qr;
-            if ((seed && (!printing.BluetoothSeedPacketQr || string.IsNullOrWhiteSpace(name) || string.IsNullOrWhiteSpace(ipen)
-                    || !string.IsNullOrEmpty(number)))
+            if (!printing.BluetoothSeedPacketQr || string.IsNullOrWhiteSpace(name) || string.IsNullOrWhiteSpace(ipen)
+                || (seed && !string.IsNullOrEmpty(number))
                 || !CompactLabelQr.TryReadPath(portalPath, address, seed ? CompactLabelQr.SeedPath : CompactLabelQr.IndividualPath, out _))
                 return BadRequest();
         }

@@ -38,10 +38,10 @@ Pubblica il portale aggiornato e aggiungi queste chiavi dentro `AppSettings` nel
 
 Con `BluetoothOnWindows: true` e `ShowDialog: false`, ogni pulsante invia una copia direttamente alla 640CB.
 
-- **Icona stampante** per l’etichetta dell’individuo con nome, IPEN, progressivo e QR. La larghezza predefinita è 24 mm. Per il collaudo imposta `BluetoothIndividualTapeMm` a `19` o `12` e inserisci la cassetta corrispondente. Il programma adatta il QR alla fascia stampabile usando moduli interi e un bordo bianco di almeno quattro moduli. Il formato da 12 mm usa un collegamento più breve alla stessa scheda. Puoi leggerlo con la fotocamera del telefono o con una versione aggiornata di UPlant Mobile.
+- **Icona stampante** per l’etichetta dell’individuo con nome, IPEN, progressivo e QR. La larghezza predefinita è 24 mm. Imposta `BluetoothIndividualTapeMm` a `19` per usare la cassetta da 19 mm. Il programma adatta il QR alla fascia stampabile usando moduli interi e un bordo bianco di almeno quattro moduli.
 - **Icona seme** per la bustina. Inserisci il nastro da 12 mm. L’etichetta riporta nome scientifico e IPEN, oppure il progressivo dell’accessione quando l’IPEN manca nel dettaglio. La trovi nella ricerca individui e nei dettagli di individuo e accessione.
 
-Per collaudare un QR AutoFit anche sulla bustina, imposta `BluetoothSeedPacketQr` a `true` dentro `LabelPrinting`. Il QR contiene un collegamento breve alla scheda dell’accessione. Prova a leggerlo con la fotocamera del telefono. Con `false` la bustina viene stampata con il solo testo.
+Per collaudare un QR AutoFit anche sulla bustina, imposta `BluetoothSeedPacketQr` a `true` dentro `LabelPrinting`. Sulla riga o sulla scheda di un individuo, il pulsante da 12 mm stampa anche il progressivo e il QR apre la stessa scheda del pulsante stampante. Nel dettaglio dell’accessione, il QR apre invece la scheda dell’accessione. Usa la fotocamera del telefono o, per il QR dell’individuo, una versione aggiornata di UPlant Mobile. Con `false` la bustina viene stampata con il solo testo.
 
 Inserisci la cassetta del formato scelto prima di stampare. Per i formati da 19 e 12 mm, aggiorna il portale e il programma Windows insieme. Puoi sostituire i file nella cartella già registrata.
 
