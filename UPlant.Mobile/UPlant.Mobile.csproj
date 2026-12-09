@@ -10,8 +10,8 @@
     <Nullable>enable</Nullable>
     <ApplicationTitle>UPlant Mobile</ApplicationTitle>
     <ApplicationId>it.unipi.uplant.mobile</ApplicationId>
-    <ApplicationDisplayVersion>0.2.2</ApplicationDisplayVersion>
-    <ApplicationVersion>13</ApplicationVersion>
+    <ApplicationDisplayVersion>0.2.3</ApplicationDisplayVersion>
+    <ApplicationVersion>14</ApplicationVersion>
     <SupportedOSPlatformVersion>24.0</SupportedOSPlatformVersion>
   </PropertyGroup>
 

@@ -20,6 +20,7 @@ namespace UPlant.Controllers;
 public sealed class MobileIndividualDetailsController(Entities db, IOptions<AppSettings> settings) : ControllerBase
 {
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
+    private static readonly FileExtensionContentTypeProvider ContentTypes = new();
 
     [HttpGet]
     public async Task<IActionResult> Details(Guid id, CancellationToken token)
@@ -57,14 +58,70 @@ public sealed class MobileIndividualDetailsController(Entities db, IOptions<AppS
         var documents = await db.Documenti.AsNoTracking()
             .Where(item => item.IndividuoId == id && item.tipoEntita == "Individuo")
             .OrderByDescending(item => item.dataInserimento)
-            .Select(item => new Attachment(item.nomefile, item.descrizione, item.dataInserimento)).ToArrayAsync(token);
+            .Select(item => new Attachment(item.nomefile, item.descrizione, item.dataInserimento, item.id)).ToArrayAsync(token);
         var images = await db.ImmaginiIndividuo.AsNoTracking().Where(item => item.individuo == id)
             .OrderByDescending(item => item.dataInserimento)
-            .Select(item => new Attachment(item.nomefile, item.descrizione, item.dataInserimento)).ToArrayAsync(token);
+            .Select(item => new Attachment(item.nomefile, item.descrizione, item.dataInserimento, item.id)).ToArrayAsync(token);
         return new JsonResult(new IndividualDetails(view?.nome_scientifico ?? row.ScientificName, row.progressivo, row.ipen,
             Localized(row.settore, row.settore_en), Localized(row.collezione, row.collezione_en),
             row.propagatoData, row.note, profile.CanUseLabels, history, documents, images), JsonOptions);
     }
+
+    [HttpGet("documents/{attachmentId:guid}")]
+    public async Task<IActionResult> DownloadDocument(Guid id, Guid attachmentId, CancellationToken token)
+    {
+        var (_, profile) = await AccessAsync(token);
+        if (profile?.CanViewIndividual != true) return Forbid(MobileLoginApprovals.SessionScheme);
+
+        var document = await db.Documenti.AsNoTracking()
+            .Where(item => item.id == attachmentId && item.IndividuoId == id && item.tipoEntita == "Individuo")
+            .Select(item => new { item.nomefile, item.nomefileFisico, item.mimeType }).FirstOrDefaultAsync(token);
+        if (document == null || !IsStoredFileName(document.nomefileFisico)) return NotFound();
+
+        var path = Path.Combine(DocumentFolder(id), document.nomefileFisico);
+        return OpenAttachment(path, string.IsNullOrWhiteSpace(document.mimeType) ? ContentType(path) : document.mimeType,
+            document.nomefile);
+    }
+
+    [HttpGet("images/{attachmentId:guid}")]
+    public async Task<IActionResult> DownloadImage(Guid id, Guid attachmentId, CancellationToken token)
+    {
+        var (_, profile) = await AccessAsync(token);
+        if (profile?.CanViewIndividual != true) return Forbid(MobileLoginApprovals.SessionScheme);
+
+        var name = await db.ImmaginiIndividuo.AsNoTracking()
+            .Where(item => item.id == attachmentId && item.individuo == id)
+            .Select(item => item.nomefile).FirstOrDefaultAsync(token);
+        if (!IsStoredFileName(name) || !Path.HasExtension(name)) return NotFound();
+
+        var path = StaticUtils.GetImgPath(id.ToString(), attachmentId.ToString(), name, settings.Value.Pathfile.ImagesBasePath);
+        return OpenAttachment(path, ContentType(path));
+    }
+
+    private IActionResult OpenAttachment(string path, string contentType, string name = null)
+    {
+        try
+        {
+            var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, 4096, useAsync: true);
+            Response.Headers["X-Content-Type-Options"] = "nosniff";
+            return File(stream, contentType, name);
+        }
+        catch (IOException ex) when (ex is FileNotFoundException or DirectoryNotFoundException)
+        {
+            return NotFound();
+        }
+    }
+
+    private string DocumentFolder(Guid id)
+    {
+        var config = settings.Value.Pathfile;
+        return Path.Combine(config.DocumentsBasePath, config.EntityDocsRootFolder, config.IndividualDocsFolder, id.ToString());
+    }
+
+    private static bool IsStoredFileName(string name) => !string.IsNullOrWhiteSpace(name) && name is not ("." or "..")
+        && !name.Contains('\\') && name == Path.GetFileName(name);
+
+    private static string ContentType(string name) => ContentTypes.TryGetContentType(name, out var type) ? type : "application/octet-stream";
 
     [HttpGet("history/options")]
     public async Task<IActionResult> HistoryOptions(Guid id, CancellationToken token)
@@ -156,13 +213,12 @@ public sealed class MobileIndividualDetailsController(Entities db, IOptions<AppS
         }
         var documentId = Guid.NewGuid();
         var storedName = documentId + extension;
-        var folder = Path.Combine(config.DocumentsBasePath, config.EntityDocsRootFolder, config.IndividualDocsFolder, id.ToString());
-        var contentTypes = new FileExtensionContentTypeProvider();
+        var folder = DocumentFolder(id);
         db.Documenti.Add(new Documenti
         {
             id = documentId, tipoEntita = "Individuo", IndividuoId = id,
             nomefile = name, nomefileFisico = storedName, estensione = extension,
-            mimeType = contentTypes.TryGetContentType(name, out var type) ? type : "application/octet-stream",
+            mimeType = ContentType(name),
             dimensioneBytes = input.File.Length, descrizione = input.Description?.Trim(),
             utenteAcquisizione = userId, dataInserimento = DateTime.Now
         });
@@ -231,7 +287,7 @@ public sealed class MobileIndividualDetailsController(Entities db, IOptions<AppS
         string Collection, DateTime PropagationDate, string Notes, bool CanEdit, HistoryRow[] History,
         Attachment[] Documents, Attachment[] Images);
     public sealed record HistoryRow(DateTime Date, string Notes, string State, string Condition, string User, Guid StateId, Guid ConditionId);
-    public sealed record Attachment(string Name, string Description, DateTime Date);
+    public sealed record Attachment(string Name, string Description, DateTime Date, Guid Id);
     public sealed record Choice(Guid Id, string Name);
     public sealed record HistoryChoices(Choice[] States, Choice[] Conditions);
     public sealed record HistoryInput(Guid OperationId, Guid State, Guid Condition, [StringLength(4000)] string Notes);

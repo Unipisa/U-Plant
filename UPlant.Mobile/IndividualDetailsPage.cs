@@ -19,9 +19,11 @@ internal sealed class IndividualDetailsPage : ContentPage
     private readonly VerticalStackLayout _form = new() { IsVisible = false, Spacing = 8 };
     private readonly VerticalStackLayout _lists = new() { Spacing = 12 };
     private readonly Label _feedback = new() { TextColor = Ink, IsVisible = false };
+    private readonly ScrollView _scroll;
     private readonly Button _retry;
     private IndividualDetails? _details;
     private bool _busy;
+    private bool _openingAttachment;
     private CancellationTokenSource? _activeRequest;
 
     public IndividualDetailsPage(MobileSession session, Guid id, string culture, Func<string, string> translate)
@@ -48,7 +50,7 @@ internal sealed class IndividualDetailsPage : ContentPage
         _actions.Children.Add(Button("IndividualAddDocument", () => EditAttachmentAsync(image: false)));
         _retry = Button("IndividualRetry", LoadAsync, secondary: true);
         _retry.IsVisible = false;
-        Content = new ScrollView
+        _scroll = new ScrollView
         {
             Content = new VerticalStackLayout
             {
@@ -56,6 +58,7 @@ internal sealed class IndividualDetailsPage : ContentPage
                 Children = { back, _summary, _feedback, _retry, _actions, _form, _lists }
             }
         };
+        Content = _scroll;
     }
 
     protected override async void OnAppearing()
@@ -114,24 +117,82 @@ internal sealed class IndividualDetailsPage : ContentPage
             history.Children.Add(Card(summary));
         }
         AddList("IndividualHistory", history);
-        RenderAttachments("IndividualImages", detail.Images);
-        RenderAttachments("IndividualDocuments", detail.Documents);
+        RenderAttachments("IndividualImages", detail.Images, image: true);
+        RenderAttachments("IndividualDocuments", detail.Documents, image: false);
     }
 
-    private void RenderAttachments(string key, IEnumerable<IndividualAttachment> attachments)
+    private void RenderAttachments(string key, IEnumerable<IndividualAttachment> attachments, bool image)
     {
         var list = new VerticalStackLayout { Spacing = 7 };
         foreach (var attachment in attachments)
         {
+            View name = Text(attachment.Name, bold: true);
+            if (attachment.Id != Guid.Empty)
+            {
+                var open = new Button
+                {
+                    Text = attachment.Name, TextColor = Green, BackgroundColor = Colors.Transparent,
+                    Padding = 0, MinimumHeightRequest = 44, HorizontalOptions = LayoutOptions.Start,
+                    LineBreakMode = LineBreakMode.WordWrap
+                };
+                open.Clicked += async (_, _) => await OpenAttachmentAsync(attachment, image);
+                name = open;
+            }
             var row = new VerticalStackLayout { Spacing = 3, Children =
             {
-                Text(attachment.Name, bold: true), Text(attachment.Date.ToString("d", _culture))
+                name, Text(attachment.Date.ToString("d", _culture))
             } };
             AddValue(row, "IndividualDescription", attachment.Description);
             list.Children.Add(Card(row));
         }
         AddList(key, list);
     }
+
+    private async Task OpenAttachmentAsync(IndividualAttachment attachment, bool image)
+    {
+        if (_busy || _openingAttachment) return;
+        _openingAttachment = true;
+        string? path = null;
+        string? contentType = null;
+        var keepFile = false;
+        try
+        {
+            if (!await RunAsync("IndividualLoadingAttachment", async token =>
+            {
+                path = AttachmentCache.PrepareFile(attachment.Name, image);
+                await using var target = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None, 4096, useAsync: true);
+                contentType = await _session.DownloadAttachmentAsync(_id, attachment.Id, image, target, token);
+            }))
+            {
+                if (_feedback.IsVisible && Window != null) await _scroll.ScrollToAsync(_feedback, ScrollToPosition.MakeVisible, animated: true);
+                return;
+            }
+
+            if (image)
+            {
+                await Navigation.PushAsync(new IndividualImagePage(attachment.Name, path!, _translate), animated: false);
+                keepFile = true;
+                return;
+            }
+
+            var file = contentType is null or "application/octet-stream" ? new ReadOnlyFile(path!) : new ReadOnlyFile(path!, contentType);
+            keepFile = await Launcher.Default.OpenAsync(new OpenFileRequest(attachment.Name, file));
+            if (!keepFile) await ShowViewerUnavailableAsync(attachment.Name);
+        }
+        catch (Exception ex) when (ex is FeatureNotSupportedException or PermissionException
+            or Android.Content.ActivityNotFoundException or Java.Lang.SecurityException)
+        {
+            await ShowViewerUnavailableAsync(attachment.Name);
+        }
+        finally
+        {
+            if (!keepFile && path != null) AttachmentCache.Delete(path);
+            _openingAttachment = false;
+        }
+    }
+
+    private Task ShowViewerUnavailableAsync(string name) =>
+        DisplayAlertAsync(name, _translate("IndividualAttachmentViewerUnavailable"), _translate("IndividualCloseAttachment"));
 
     private void AddList(string key, VerticalStackLayout list)
     {
@@ -278,11 +339,13 @@ internal sealed class IndividualDetailsPage : ContentPage
             {
                 HttpStatusCode.Unauthorized => "IndividualSessionExpired",
                 HttpStatusCode.Forbidden => "IndividualAccessDenied",
+                HttpStatusCode.NotFound when loading == "IndividualLoadingAttachment" => "IndividualAttachmentUnavailable",
                 HttpStatusCode.NotFound => "IndividualRecordUnavailable",
                 HttpStatusCode.BadRequest or HttpStatusCode.RequestEntityTooLarge =>
                     loading == "IndividualSaving" ? "IndividualSaveRejected" : "IndividualSearchError",
                 HttpStatusCode.NotImplemented => "IndividualImagesUnavailable",
                 _ when ex is ObjectDisposedException => "IndividualSessionExpired",
+                _ when loading == "IndividualLoadingAttachment" => "IndividualAttachmentUnavailable",
                 _ when loading == "IndividualSaving" => "IndividualSaveUnconfirmed",
                 _ => "IndividualSearchError"
             });
