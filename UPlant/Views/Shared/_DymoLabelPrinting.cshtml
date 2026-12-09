@@ -3,7 +3,8 @@
 }
 @if (printing.BluetoothOnWindows)
 {
-    <form id="dymo-bluetooth-ticket" action="@Url.Action("Issue", "DymoBluetooth")" method="post" hidden>
+    <form id="dymo-bluetooth-ticket" action="@Url.Action("Issue", "DymoBluetooth")" method="post"
+          data-individual-format="@(!printing.ShowDialog && printing.BluetoothIndividualTapeMm == 19 ? UPlant.Services.DymoTicketLabel.Individual19 : null)" hidden>
         @Html.AntiForgeryToken()
     </form>
 }

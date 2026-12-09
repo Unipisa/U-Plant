@@ -3,11 +3,17 @@ using System.Drawing;
 using System.Drawing.Imaging;
 using UPlant.Mobile;
 using UPlant.Dymo.Windows;
+using ZXing;
+using ZXing.Common;
+using UPlant.Services;
 
 return await Trial.RunAsync(args);
 
 internal static class Trial
 {
+    private const string SampleUrl = "https://uplant.example.org/Individui/Details/11111111-1111-4111-8111-111111111111";
+    private static readonly LabelRequest Sample = new("Hypericum olympicum", "GR-0-IB-002585", "0002", SampleUrl, 1, false);
+
     public static async Task<int> RunAsync(string[] args)
     {
         var sent = false;
@@ -16,11 +22,12 @@ internal static class Trial
             if (args is ["--self-test"])
             {
                 VerifyEncoding();
+                VerifyTapeLayouts();
                 return 0;
             }
-            if (args.Length != 0 && args is not ["--scan"])
+            if (args.Length != 0 && args is not (["--scan"] or ["--label-19"] or ["--seed-12"] or ["--seed-12-qr"]))
             {
-                Console.Error.WriteLine("Uso: Dymo640BluetoothTrial [--scan | --self-test]");
+                Console.Error.WriteLine("Uso: Dymo640BluetoothTrial [--scan | --self-test | --label-19 | --seed-12 | --seed-12-qr]");
                 return 2;
             }
 
@@ -45,7 +52,8 @@ internal static class Trial
                 throw new IOException("Ci sono più stampanti compatibili. Lascia accesa solo quella da provare.");
             }
 
-            Console.Write("Con il cavo USB staccato e il nastro da 24 mm inserito, digita STAMPA per inviare una sola etichetta: ");
+            var tape = args is ["--label-19"] ? 19 : args is ["--seed-12"] or ["--seed-12-qr"] ? 12 : 24;
+            Console.Write($"Con il cavo USB staccato e il nastro da {tape} mm inserito, digita STAMPA per inviare una sola etichetta: ");
             if (!string.Equals(Console.ReadLine()?.Trim(), "STAMPA", StringComparison.OrdinalIgnoreCase))
             {
                 Console.WriteLine("Prova annullata.");
@@ -53,7 +61,14 @@ internal static class Trial
             }
 
             var target = devices[0];
-            await WindowsDymo640.PrintAsync(target, CreatePackets(), () => sent = true, Console.WriteLine);
+            var packets = tape switch
+            {
+                19 => WindowsLabel.Encode(Sample with { Format = LabelRequest.Individual19 }),
+                12 when args is ["--seed-12-qr"] => WindowsLabel.Encode(SeedQrSample("https://uplant.example.org/")),
+                12 => WindowsLabel.Encode(Sample with { Format = LabelRequest.Seed12, Number = "", Url = "" }),
+                _ => CreatePackets()
+            };
+            await WindowsDymo640.PrintAsync(target, packets, () => sent = true, Console.WriteLine);
             return 0;
         }
         catch (Exception ex)
@@ -109,5 +124,84 @@ internal static class Trial
         }
         Console.WriteLine($"Verifica locale riuscita: una copia, {packets.Length} scritture, massimo {packets.Max(packet => packet.Length)} byte.");
     }
+
+    private static void VerifyTapeLayouts()
+    {
+        const string id = "11111111-1111-4111-8111-111111111111";
+        foreach (var (portal, route, minimumModule) in new[]
+        {
+            ("https://localhost:7038/", "Individui/Details/" + id, 3),
+            ("https://uplant.sma.unipi.it/", "Individui/Details/" + id, 3),
+            ("https://uplant.example.org/collezioni/", "Individui/Details?id=" + id, 2)
+        })
+        {
+            var url = portal + route;
+            var (width, raster) = ReadRaster(WindowsLabel.Encode(Sample with { Url = url, Format = LabelRequest.Individual19 }), 100);
+            if (ReadQr(width, raster)?.Text is not { } decoded
+                || !IndividualQrLink.TryParse(new Uri(portal), decoded, out var decodedId) || decodedId != Guid.Parse(id))
+                throw new IOException("Il QR da 19 mm non restituisce l'indirizzo dell'individuo.");
+
+            // The first black bar of the top-left finder pattern is seven modules long.
+            var qrTop = Enumerable.Range(0, Dymo640PrintJob.HeadDots)
+                .First(y => Array.IndexOf(raster, (byte)0, y * width, 42) >= 0);
+            var left = Array.IndexOf(raster, (byte)0, qrTop * width, 42);
+            var run = Array.IndexOf(raster, (byte)255, left) - left;
+            var module = run / 7;
+            if (run % 7 != 0 || module < minimumModule || qrTop < 4 * module || left % width < 4 * module)
+                throw new IOException($"Dimensionamento del QR inatteso per {portal}: {module} punti per modulo.");
+            Console.WriteLine($"QR da 19 mm su {portal}: {module} punti per modulo.");
+        }
+
+        var (seedWidth, seedRaster) = ReadRaster(WindowsLabel.Encode(Sample with
+        {
+            Format = LabelRequest.Seed12, Url = "", Number = ""
+        }), 60);
+        if (ReadQr(seedWidth, seedRaster) != null)
+            throw new IOException("L'etichetta da 12 mm contiene un QR.");
+        foreach (var portal in new[] { "https://localhost:7038/", "https://uplant.sma.unipi.it/" })
+        {
+            var sample = SeedQrSample(portal);
+            var (width, raster) = ReadRaster(WindowsLabel.Encode(sample), 60);
+            if (ReadQr(width, raster)?.Text != sample.Url)
+                throw new IOException($"Il QR da 12 mm non restituisce l'indirizzo dell'accessione per {portal}.");
+            Console.WriteLine($"QR da 12 mm decodificato per {portal}.");
+        }
+        Console.WriteLine("Verifica raster riuscita per i formati da 19 e 12 mm.");
+    }
+
+    private static LabelRequest SeedQrSample(string portal) => Sample with
+    {
+        Format = LabelRequest.Seed12Qr,
+        Number = "",
+        Url = portal + "s/" + SeedPacketQr.Encode(Guid.Parse("d53f5c64-304f-4982-af69-51558d5eddd3"))
+    };
+
+    private static (int Width, byte[] Pixels) ReadRaster(byte[][] packets, int printableRows)
+    {
+        const int height = Dymo640PrintJob.HeadDots;
+        const int bytesPerColumn = height / 8;
+        var body = packets.Skip(1).SelectMany(packet => packet.Skip(1)).SkipLast(2).ToArray();
+        var width = BinaryPrimitives.ReadInt32LittleEndian(body.AsSpan(13, 4));
+        var pixels = new byte[width * height];
+        var margin = (height - printableRows) / 2;
+        var hasInk = false;
+        for (var y = 0; y < height; y++)
+        for (var x = 0; x < width; x++)
+        {
+            var value = body[21 + x * bytesPerColumn + (height - 1 - y) / 8];
+            var black = (value & (0x80 >> (y % 8))) != 0;
+            if (black && (y < margin || y >= height - margin))
+                throw new IOException("Il raster contiene punti fuori dalla fascia stampabile.");
+            pixels[y * width + x] = black ? (byte)0 : (byte)255;
+            hasInk |= black;
+        }
+        if (!hasInk) throw new IOException("Il raster è vuoto.");
+        return (width, pixels);
+    }
+
+    private static Result? ReadQr(int width, byte[] pixels) => new BarcodeReaderGeneric
+    {
+        Options = new DecodingOptions { PossibleFormats = [BarcodeFormat.QR_CODE], TryHarder = true }
+    }.Decode(pixels, width, Dymo640PrintJob.HeadDots, RGBLuminanceSource.BitmapFormat.Gray8);
 
 }

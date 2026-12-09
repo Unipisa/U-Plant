@@ -37,16 +37,20 @@
     }
 
     async function openBluetoothPrinting(data, count) {
-        const url = new URL(data.labelUrl, document.baseURI);
-        if (url.protocol !== 'https:' || url.origin !== window.location.origin || url.username || url.password) {
-            throw new Error('Il collegamento dell’individuo deve appartenere a questo portale HTTPS.');
-        }
+        const format = showDialog() ? null : data.labelFormat || ticketForm.dataset.individualFormat || null;
         const clean = function (value) { return String(value || '').replace(/\s+/g, ' ').trim(); };
         const fields = new FormData(ticketForm);
         fields.set('name', clean(data.labelName));
         fields.set('ipen', clean(data.labelIpen));
         fields.set('number', clean(data.labelProgressivo));
-        fields.set('url', url.href);
+        if (format !== 'seed-12') {
+            const url = new URL(data.labelUrl, document.baseURI);
+            if (url.protocol !== 'https:' || url.origin !== window.location.origin || url.username || url.password) {
+                throw new Error('Il collegamento dell’etichetta deve appartenere a questo portale HTTPS.');
+            }
+            fields.set('url', url.href);
+        }
+        if (format) fields.set('format', format);
         fields.set('copies', String(count));
         const response = await fetch(ticketForm.action, { method: 'POST', body: fields, credentials: 'same-origin',
             headers: { Accept: 'application/json' } });
@@ -55,7 +59,7 @@
         if (typeof ticket !== 'string' || !/^[A-Za-z0-9_-]{43}$/.test(ticket)) {
             throw new Error('UPlant ha restituito una richiesta di stampa non valida.');
         }
-        window.location.href = 'uplant-dymo://print/v2/' + ticket;
+        window.location.href = 'uplant-dymo://print/' + (format ? 'v3/' : 'v2/') + ticket;
     }
 
     async function printBluetooth(data, button) {

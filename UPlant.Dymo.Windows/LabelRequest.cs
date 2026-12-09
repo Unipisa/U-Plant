@@ -1,20 +1,27 @@
 using System.Net.Http.Json;
 using System.Text.Json.Serialization;
+using UPlant.Services;
 
 namespace UPlant.Dymo.Windows;
 
 internal sealed record LabelRequest(string Name, string Ipen, string Number, string Url, int Copies,
-    bool AllowPrinterSelection)
+    bool AllowPrinterSelection, string? Format = null)
 {
-    public const string Prefix = "uplant-dymo://print/v2/";
+    private const string LegacyPrefix = "uplant-dymo://print/v2/";
+    private const string TapePrefix = "uplant-dymo://print/v3/";
+    public const string Individual19 = "individual-19";
+    public const string Seed12 = "seed-12";
+    public const string Seed12Qr = "seed-12-qr";
 
     public static async Task<LabelRequest> RedeemAsync(string launch, string portalAddress)
     {
-        if (!launch.StartsWith(Prefix, StringComparison.OrdinalIgnoreCase)
-            || launch.Length != Prefix.Length + 43 || !TryPortal(portalAddress, out var portal))
+        var tapeFormat = launch.StartsWith(TapePrefix, StringComparison.OrdinalIgnoreCase);
+        var prefix = tapeFormat ? TapePrefix : LegacyPrefix;
+        if (!launch.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)
+            || launch.Length != prefix.Length + 43 || !TryPortal(portalAddress, out var portal))
             throw new FormatException("Richiesta di stampa non valida.");
 
-        var ticket = launch[Prefix.Length..];
+        var ticket = launch[prefix.Length..];
         if (!ticket.All(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_'))
             throw new FormatException("Dati dell'etichetta non validi.");
 
@@ -28,10 +35,8 @@ internal sealed record LabelRequest(string Name, string Ipen, string Number, str
         if (label == null || !ValidText(label.Name, 240) || !ValidText(label.Ipen, 120)
             || !ValidText(label.Number, 80) || label.Copies is < 1 or > 20
             || (!label.AllowPrinterSelection && label.Copies != 1)
-            || !Uri.TryCreate(label.Url, UriKind.Absolute, out var url) || url.UserInfo.Length != 0
-            || url.Fragment.Length != 0 || !portal!.GetLeftPart(UriPartial.Authority)
-                .Equals(url.GetLeftPart(UriPartial.Authority), StringComparison.OrdinalIgnoreCase)
-            || !HasIndividualPath(portal, url))
+            || (tapeFormat ? label.AllowPrinterSelection || label.Format is not (Individual19 or Seed12 or Seed12Qr) : label.Format != null)
+            || !HasLabelContent(label, portal!))
             throw new FormatException("L'etichetta non appartiene al portale UPlant configurato o contiene dati non validi.");
         return label;
     }
@@ -44,6 +49,18 @@ internal sealed record LabelRequest(string Name, string Ipen, string Number, str
 
     private static bool ValidText(string? value, int max) =>
         value != null && value.Length <= max && !value.Any(char.IsControl);
+
+    private static bool HasLabelContent(LabelRequest label, Uri portal)
+    {
+        var seed = label.Format is Seed12 or Seed12Qr;
+        if (seed && (string.IsNullOrWhiteSpace(label.Name) || string.IsNullOrWhiteSpace(label.Ipen) || label.Number != ""))
+            return false;
+        if (label.Format == Seed12) return label.Url == "";
+        if (!Uri.TryCreate(label.Url, UriKind.Absolute, out var address) || address.UserInfo.Length != 0
+            || address.Fragment.Length != 0 || !portal.GetLeftPart(UriPartial.Authority)
+                .Equals(address.GetLeftPart(UriPartial.Authority), StringComparison.OrdinalIgnoreCase)) return false;
+        return seed ? SeedPacketQr.HasPath(portal, address) : HasIndividualPath(portal, address);
+    }
 
     private static bool HasIndividualPath(Uri portal, Uri url)
     {

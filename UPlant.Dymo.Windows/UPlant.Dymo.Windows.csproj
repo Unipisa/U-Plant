@@ -9,6 +9,7 @@
   <ItemGroup>
     <PackageReference Include="ZXing.Net" Version="0.16.9" />
     <Compile Include="../UPlant.Mobile/Dymo640PrintJob.cs" Link="Dymo640PrintJob.cs" />
+    <Compile Include="../UPlant/Services/SeedPacketQr.cs" Link="SeedPacketQr.cs" />
     <None Update="Register-UPlantDymo.ps1" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

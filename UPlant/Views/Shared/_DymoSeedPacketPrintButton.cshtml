@@ -1,0 +1,23 @@
+@using UPlant.Services
+@model (string ScientificName, string Identifier, Guid AccessionId, bool Compact)
+@inject LanguageService language
+@{
+    var printing = AppSettings.Value.LabelPrinting;
+    var title = language.GetCurrentCulture() == "en-US" ? "Print seed packet label (12 mm)" : "Stampa etichetta bustina semi (12 mm)";
+    var qrUrl = printing?.BluetoothSeedPacketQr == true && Model.AccessionId != Guid.Empty
+        ? Url.RouteUrl(SeedPacketQr.RouteName, new { code = SeedPacketQr.Encode(Model.AccessionId) }, Context.Request.Scheme)
+        : null;
+}
+@if (printing is { BluetoothOnWindows: true, ShowDialog: false }
+    && !string.IsNullOrWhiteSpace(Model.ScientificName) && !string.IsNullOrWhiteSpace(Model.Identifier))
+{
+    <button type="button" class="btn btn-outline-success @(Model.Compact ? "btn-xs" : "")" title="@title" aria-label="@title"
+            data-uplant-label data-label-format="@(qrUrl == null ? DymoTicketLabel.Seed12 : DymoTicketLabel.Seed12Qr)"
+            data-label-name="@Model.ScientificName" data-label-ipen="@Model.Identifier" data-label-url="@qrUrl">
+        <i class="fa-solid fa-seedling" aria-hidden="true"></i>
+        @if (!Model.Compact)
+        {
+            <span>@title</span>
+        }
+    </button>
+}
