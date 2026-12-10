@@ -70,7 +70,7 @@
 		</PackageReference>
 		<!-- Keep IdentityModel's transitive dependency on a patched version. -->
 		<PackageReference Include="Microsoft.Bcl.Memory" Version="9.0.14" />
-		<PackageReference Include="Microsoft.Identity.Web" Version="3.8.2" />
+		<PackageReference Include="Microsoft.Identity.Web" Version="3.16.0" />
 		<PackageReference Include="Microsoft.Identity.Web.UI" Version="3.8.2" />
 		<PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="8.0.22" />
 		<PackageReference Include="Microsoft.AspNetCore.Identity.UI" Version="8.0.22" />
