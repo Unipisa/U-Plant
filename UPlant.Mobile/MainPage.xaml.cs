@@ -9,6 +9,7 @@ namespace UPlant.Mobile;
 public partial class MainPage : ContentPage
 {
     private static readonly ResourceManager Strings = new("UPlant.Mobile.Resources.Strings", typeof(MainPage).Assembly);
+    private static readonly Uri PrivacyPolicyUrl = new("https://pietropicconi.github.io/uplant-mobile-privacy/");
     private const string LanguagePreference = "language";
     private const string ServerPreference = "server";
     private CultureInfo _culture;
@@ -21,8 +22,7 @@ public partial class MainPage : ContentPage
     public MainPage()
     {
         InitializeComponent();
-        var fallback = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "it" ? "it-IT" : "en-US";
-        var savedCulture = Preferences.Default.Get(LanguagePreference, fallback);
+        var savedCulture = Preferences.Default.Get(LanguagePreference, "en-US");
         _culture = CultureInfo.GetCultureInfo(savedCulture == "it-IT" ? "it-IT" : "en-US");
 
         var configuredServer = typeof(MainPage).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
@@ -62,6 +62,7 @@ public partial class MainPage : ContentPage
         LoginButton.IsEnabled = _login == null;
         CancelButton.Text = Translate("Cancel");
         CancelButton.IsVisible = _login != null;
+        PrivacyPolicyButton.Text = Translate("PrivacyPolicy");
         ItalianButton.IsEnabled = _culture.Name != "it-IT";
         EnglishButton.IsEnabled = _culture.Name != "en-US";
 
@@ -86,6 +87,21 @@ public partial class MainPage : ContentPage
         StatusLabel.IsVisible = status != null;
         StatusLabel.Text = status == null ? "" : Translate(status);
         ApprovalCodeLabel.IsVisible = _login != null && !string.IsNullOrEmpty(ApprovalCodeLabel.Text);
+    }
+
+    private async void OnPrivacyPolicyClicked(object? sender, EventArgs e)
+    {
+        try
+        {
+            if (!await Browser.Default.OpenAsync(PrivacyPolicyUrl, BrowserLaunchMode.External))
+            {
+                SetStatus("BrowserError");
+            }
+        }
+        catch (Exception ex) when (ex is FeatureNotSupportedException or Android.Content.ActivityNotFoundException)
+        {
+            SetStatus("BrowserError");
+        }
     }
 
     private async void OnLoginClicked(object? sender, EventArgs e)
