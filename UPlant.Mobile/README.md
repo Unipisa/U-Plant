@@ -17,6 +17,10 @@ Se SDK e JDK sono in percorsi personalizzati, passali al build come `AndroidSdkD
 
 Il primo avvio chiede l’indirizzo HTTPS del portale, raggiungibile dal telefono e con un certificato attendibile. Per preimpostarlo nella build passa, ad esempio, `-p:UPlantServerUrl=https://uplant.example.org/`.
 
+## APK per le release GitHub
+
+Salva l’APK firmato da allegare alla release in `UPlant.Mobile/bin/Release/UPlant-Mobile-<versione>.apk`. Usa nel nome la versione visualizzata dall’app, ad esempio `UPlant-Mobile-0.2.6.apk`.
+
 ## Test interno su Google Play
 
 Per i dispositivi che accettano solo installazioni dal Play Store, prepara un Android App Bundle con `-c Release -p:AndroidPackageFormats=aab`. Firma il file AAB con la chiave di caricamento associata all’app `it.unipi.uplant.mobile` e caricalo nel canale **Test interno** dalla Play Console dell’organizzazione. Aggiungi gli account Google dei tester e condividi il link di adesione. Su un dispositivo aziendale con Managed Google Play, chiedi all’amministratore di abilitare l’app per il profilo di lavoro.
