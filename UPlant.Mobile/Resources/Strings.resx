@@ -7,6 +7,7 @@
   <data name="LoginTitle" xml:space="preserve"><value>Accedi a UPlant</value></data>
   <data name="Server" xml:space="preserve"><value>Indirizzo del portale UPlant</value></data>
   <data name="SignIn" xml:space="preserve"><value>Accedi</value></data>
+  <data name="PrivacyPolicy" xml:space="preserve"><value>Informativa privacy</value></data>
   <data name="Cancel" xml:space="preserve"><value>Annulla</value></data>
   <data name="BackToMenu" xml:space="preserve"><value>Torna al menu</value></data>
   <data name="MatchCode" xml:space="preserve"><value>Verifica questo codice nel browser</value></data>

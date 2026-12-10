@@ -107,6 +107,8 @@
             <Label x:Name="ApprovalCodeLabel" IsVisible="False"
                    FontSize="26" FontAttributes="Bold" CharacterSpacing="3"
                    HorizontalTextAlignment="Center" />
+            <Button x:Name="PrivacyPolicyButton" Style="{StaticResource SecondaryButton}"
+                    HorizontalOptions="Start" Clicked="OnPrivacyPolicyClicked" />
         </VerticalStackLayout>
     </ScrollView>
 </ContentPage>
