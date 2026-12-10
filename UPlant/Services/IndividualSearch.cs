@@ -5,6 +5,9 @@ namespace UPlant.Services;
 
 internal static class IndividualSearch
 {
+    public static bool IsDead(string state) =>
+        string.Equals(state?.Trim(), "Morto", StringComparison.OrdinalIgnoreCase);
+
     public static IQueryable<Ricercaind> Filter(IQueryable<Ricercaind> rows, string scientificName, Guid? sector, Guid? collection)
     {
         if (!string.IsNullOrEmpty(scientificName))

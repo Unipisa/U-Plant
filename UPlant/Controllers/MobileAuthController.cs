@@ -143,7 +143,10 @@ public sealed class MobileAuthController(Entities db, MobileLoginApprovals appro
         var canViewIndividual = roles.Contains("Administrator") || roles.Contains("Operator") || roles.Contains("Reader");
         var principal = new ClaimsPrincipal(new ClaimsIdentity(roles.Select(role => new Claim(ClaimTypes.Role, role))));
         var canViewTrees = SupportToolAccessAttribute.IsAllowed(principal, "TreeManager", true, true);
-        return new MobileProfile(DisplayName(user), roles, canViewIndividual, roles.Any(labelRoles.Contains), canViewTrees);
+        var canViewRoutes = SupportToolAccessAttribute.IsAllowed(principal, "Discover", false, true);
+        var canManageRoutes = SupportToolAccessAttribute.IsAllowed(principal, "Discover", false, false);
+        return new MobileProfile(DisplayName(user), roles, canViewIndividual, roles.Any(labelRoles.Contains), canViewTrees,
+            canViewRoutes, canManageRoutes);
     }
 
     private static string DisplayName(Users user)
@@ -160,5 +163,6 @@ public sealed class MobileAuthController(Entities db, MobileLoginApprovals appro
     public sealed record ApprovalPage(
         string Challenge, string DisplayName, bool Enabled, bool Confirmed, bool Approved, bool ReturnToApp, string AppLink);
     public sealed record ExchangeRequest(string Verifier);
-    public sealed record MobileProfile(string DisplayName, string[] Roles, bool CanViewIndividual, bool CanUseLabels, bool CanViewTrees);
+    public sealed record MobileProfile(string DisplayName, string[] Roles, bool CanViewIndividual, bool CanUseLabels,
+        bool CanViewTrees, bool CanViewRoutes, bool CanManageRoutes);
 }

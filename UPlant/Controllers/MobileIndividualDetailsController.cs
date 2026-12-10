@@ -34,7 +34,8 @@ public sealed class MobileIndividualDetailsController(Entities db, IOptions<AppS
         var row = await db.Individui.AsNoTracking().Where(item => item.id == id)
             .Select(item => new
             {
-                item.progressivo, item.propagatoData, item.note, item.accessioneNavigation.ipen,
+                item.progressivo, item.propagatoData, item.note, item.latitudine, item.longitudine,
+                item.accessioneNavigation.ipen,
                 ScientificName = item.accessioneNavigation.specieNavigation != null
                     ? item.accessioneNavigation.specieNavigation.nome_scientifico : null,
                 item.settoreNavigation.settore, item.settoreNavigation.settore_en,
@@ -64,7 +65,31 @@ public sealed class MobileIndividualDetailsController(Entities db, IOptions<AppS
             .Select(item => new Attachment(item.nomefile, item.descrizione, item.dataInserimento, item.id)).ToArrayAsync(token);
         return new JsonResult(new IndividualDetails(view?.nome_scientifico ?? row.ScientificName, row.progressivo, row.ipen,
             Localized(row.settore, row.settore_en), Localized(row.collezione, row.collezione_en),
-            row.propagatoData, row.note, profile.CanUseLabels, history, documents, images), JsonOptions);
+            row.propagatoData, row.note, profile.CanUseLabels, history, documents, images,
+            row.latitudine, row.longitudine, CanEditCoordinates(profile), IndividualSearch.IsDead(view?.statoindividuo)), JsonOptions);
+    }
+
+    [HttpPost("coordinates")]
+    public async Task<IActionResult> UpdateCoordinates(Guid id, [FromBody] CoordinatesInput input, CancellationToken token)
+    {
+        var (_, profile) = await AccessAsync(token);
+        if (!CanEditCoordinates(profile) || !IsMobileWrite())
+        {
+            return Forbid(MobileLoginApprovals.SessionScheme);
+        }
+
+        if (input.Latitude is not (>= -90m and <= 90m) || input.Longitude is not (>= -180m and <= 180m))
+        {
+            return BadRequest();
+        }
+
+        var latitude = input.Latitude.Value.ToString("0.######", CultureInfo.InvariantCulture);
+        var longitude = input.Longitude.Value.ToString("0.######", CultureInfo.InvariantCulture);
+        var updated = await db.Individui.Where(item => item.id == id)
+            .ExecuteUpdateAsync(setters => setters
+                .SetProperty(item => item.latitudine, latitude)
+                .SetProperty(item => item.longitudine, longitude), token);
+        return updated == 0 ? NotFound() : NoContent();
     }
 
     [HttpGet("documents/{attachmentId:guid}")]
@@ -272,6 +297,9 @@ public sealed class MobileIndividualDetailsController(Entities db, IOptions<AppS
     private static bool CanWrite(MobileAuthController.MobileProfile profile) =>
         profile?.CanViewIndividual == true && profile.CanUseLabels;
 
+    private static bool CanEditCoordinates(MobileAuthController.MobileProfile profile) =>
+        profile?.CanViewIndividual == true && profile.Roles.Any(role => role is "Administrator" or "Operator");
+
     private async Task<(Guid, MobileAuthController.MobileProfile)> AccessAsync(CancellationToken token) =>
         Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId)
             ? (userId, await MobileAuthController.LoadProfileAsync(db, userId, token)) : (Guid.Empty, null);
@@ -285,7 +313,8 @@ public sealed class MobileIndividualDetailsController(Entities db, IOptions<AppS
 
     public sealed record IndividualDetails(string ScientificName, string Number, string Ipen, string Sector,
         string Collection, DateTime PropagationDate, string Notes, bool CanEdit, HistoryRow[] History,
-        Attachment[] Documents, Attachment[] Images);
+        Attachment[] Documents, Attachment[] Images, string Latitude, string Longitude, bool CanEditCoordinates, bool IsDead);
+    public sealed record CoordinatesInput(decimal? Latitude, decimal? Longitude);
     public sealed record HistoryRow(DateTime Date, string Notes, string State, string Condition, string User, Guid StateId, Guid ConditionId);
     public sealed record Attachment(string Name, string Description, DateTime Date, Guid Id);
     public sealed record Choice(Guid Id, string Name);

@@ -67,7 +67,9 @@ public sealed class MobileIndividualsController(Entities db) : ControllerBase
             row.progressivo,
             Localized(row.settore, row.settore_en),
             Localized(row.collezione, row.collezione_en),
-            profile.CanUseLabels ? LabelFor(row) : null)).ToArray(), rows.Count > PageSize), MobileJson);
+            profile.CanUseLabels ? LabelFor(row) : null,
+            IndividualSearch.IsDead(row.statoindividuo),
+            Localized(row.statoindividuo?.Trim(), row.statoindividuo_en?.Trim()))).ToArray(), rows.Count > PageSize), MobileJson);
     }
 
     private IndividualLabel LabelFor(Ricercaind row)
@@ -94,6 +96,7 @@ public sealed class MobileIndividualsController(Entities db) : ControllerBase
     public sealed record FilterOption(Guid Id, string Name);
     public sealed record IndividualFilters(FilterOption[] Sectors, FilterOption[] Collections);
     public sealed record IndividualResults(IndividualResult[] Items, bool HasMore);
-    public sealed record IndividualResult(Guid Id, string ScientificName, string Number, string Sector, string Collection, IndividualLabel Label);
+    public sealed record IndividualResult(Guid Id, string ScientificName, string Number, string Sector, string Collection,
+        IndividualLabel Label, bool IsDead, string State);
     public sealed record IndividualLabel(string Name, string Ipen, string Number, string Url);
 }

@@ -98,6 +98,7 @@
                         ImageSource="uplant_label" Clicked="OnLabelsClicked" />
                 <Button x:Name="TreesButton" Style="{StaticResource SectionButton}"
                         ImageSource="uplant_tree" Clicked="OnTreesClicked" />
+                <Button x:Name="RoutesButton" Style="{StaticResource SectionButton}" Clicked="OnRoutesClicked" />
                 <Button x:Name="SignOutButton" Style="{StaticResource SecondaryButton}"
                         HorizontalOptions="Start" Margin="0,8,0,0" Clicked="OnSignOutClicked" />
             </VerticalStackLayout>

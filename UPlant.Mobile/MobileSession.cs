@@ -92,7 +92,25 @@ internal sealed class MobileSession(Uri server) : IDisposable
         ?? throw new JsonException("Missing history options.");
 
     public Task AddHistoryAsync(Guid id, HistoryInput input, CancellationToken token) =>
-        SendIndividualAsync($"mobile/individuals/{id:D}/history", JsonContent.Create(input, MobileJson.Default.HistoryInput), token);
+        SendMobileWriteAsync($"mobile/individuals/{id:D}/history", JsonContent.Create(input, MobileJson.Default.HistoryInput), token);
+
+    public Task UpdateCoordinatesAsync(Guid id, CoordinatesInput input, CancellationToken token) =>
+        SendMobileWriteAsync($"mobile/individuals/{id:D}/coordinates",
+            JsonContent.Create(input, MobileJson.Default.CoordinatesInput), token);
+
+    public async Task<RouteSummary[]> RoutesAsync(string culture, CancellationToken token) =>
+        await _client.GetFromJsonAsync(Page("mobile/routes", culture), MobileJson.Default.RouteSummaryArray, token)
+        ?? throw new JsonException("Missing routes.");
+
+    public async Task<RouteDetails> RouteAsync(Guid id, string culture, CancellationToken token) =>
+        await _client.GetFromJsonAsync(Page($"mobile/routes/{id:D}", culture), MobileJson.Default.RouteDetails, token)
+        ?? throw new JsonException("Missing route details.");
+
+    public async Task<bool> AddRouteIndividualAsync(Guid routeId, Guid individualId, CancellationToken token) =>
+        await SendMobileWriteAsync($"mobile/routes/{routeId:D}/individuals/{individualId:D}", null, token) == HttpStatusCode.OK;
+
+    public Task RemoveRouteIndividualAsync(Guid routeId, Guid individualId, CancellationToken token) =>
+        SendMobileWriteAsync($"mobile/routes/{routeId:D}/individuals/{individualId:D}", null, token, HttpMethod.Delete);
 
     public async Task<TreeResults> TreesAsync(string name, int offset, string culture, CancellationToken token) =>
         await _client.GetFromJsonAsync(Page($"mobile/trees?name={Uri.EscapeDataString(name)}&offset={offset}", culture),
@@ -107,7 +125,7 @@ internal sealed class MobileSession(Uri server) : IDisposable
         ?? throw new JsonException("Missing intervention options.");
 
     public Task SaveInterventionAsync(Guid treeId, Guid interventionId, TreeInput input, CancellationToken token) =>
-        SendIndividualAsync($"mobile/trees/{treeId:D}/interventions/{interventionId:D}",
+        SendMobileWriteAsync($"mobile/trees/{treeId:D}/interventions/{interventionId:D}",
             JsonContent.Create(input, MobileJson.Default.TreeInput), token);
 
     public async Task AddAttachmentAsync(
@@ -127,7 +145,7 @@ internal sealed class MobileSession(Uri server) : IDisposable
             {
                 content.Add(new StringContent(credits), "credits");
             }
-            await SendIndividualAsync($"mobile/individuals/{id:D}/{(image ? "images" : "documents")}", content, token);
+            await SendMobileWriteAsync($"mobile/individuals/{id:D}/{(image ? "images" : "documents")}", content, token);
         }
     }
 
@@ -140,12 +158,14 @@ internal sealed class MobileSession(Uri server) : IDisposable
         return response.Content.Headers.ContentType?.MediaType;
     }
 
-    private async Task SendIndividualAsync(string path, HttpContent content, CancellationToken token)
+    private async Task<HttpStatusCode> SendMobileWriteAsync(string path, HttpContent? content, CancellationToken token,
+        HttpMethod? method = null)
     {
-        using var request = new HttpRequestMessage(HttpMethod.Post, path) { Content = content };
+        using var request = new HttpRequestMessage(method ?? HttpMethod.Post, path) { Content = content };
         request.Headers.Add("X-UPlant-Mobile", "1");
         using var response = await _client.SendAsync(request, token);
         response.EnsureSuccessStatusCode();
+        return response.StatusCode;
     }
 
     public async Task SignOutAsync()
@@ -167,15 +187,23 @@ internal sealed class MobileSession(Uri server) : IDisposable
 }
 
 internal sealed record ExchangeRequest(string Verifier);
-internal sealed record MobileProfile(string DisplayName, string[] Roles, bool CanViewIndividual, bool CanUseLabels, bool CanViewTrees);
+internal sealed record MobileProfile(string DisplayName, string[] Roles, bool CanViewIndividual, bool CanUseLabels, bool CanViewTrees,
+    bool CanViewRoutes = false);
+internal sealed record RouteSummary(Guid Id, string Title, bool Active);
+internal sealed record RouteDetails(string Title, string? Description, bool CanAddIndividuals, RouteIndividual[] Individuals,
+    bool CanRemoveIndividuals = false);
+internal sealed record RouteIndividual(Guid Id, string? ScientificName, string? Number, bool IsDead = false);
 internal sealed record IndividualFilter(Guid? Id, string Name);
 internal sealed record IndividualFilters(IndividualFilter[] Sectors, IndividualFilter[] Collections);
 internal sealed record IndividualResults(IndividualResult[] Items, bool HasMore);
-internal sealed record IndividualResult(Guid Id, string? ScientificName, string? Number, string? Sector, string? Collection, IndividualLabel? Label);
+internal sealed record IndividualResult(Guid Id, string? ScientificName, string? Number, string? Sector, string? Collection,
+    IndividualLabel? Label, bool IsDead = false, string? State = null);
 internal sealed record IndividualLabel(string Name, string? Ipen, string Number, string Url);
 internal sealed record IndividualDetails(string? ScientificName, string? Number, string? Ipen, string? Sector,
     string? Collection, DateTime PropagationDate, string? Notes, bool CanEdit, HistoryRow[] History,
-    IndividualAttachment[] Documents, IndividualAttachment[] Images);
+    IndividualAttachment[] Documents, IndividualAttachment[] Images, string? Latitude = null, string? Longitude = null,
+    bool CanEditCoordinates = false, bool IsDead = false);
+internal sealed record CoordinatesInput(decimal Latitude, decimal Longitude);
 internal sealed record HistoryRow(DateTime Date, string? Notes, string? State, string? Condition, string? User, Guid StateId, Guid ConditionId);
 internal sealed record IndividualAttachment(string Name, string? Description, DateTime Date, Guid Id = default);
 internal sealed record HistoryChoices(IndividualFilter[] States, IndividualFilter[] Conditions);
@@ -198,6 +226,9 @@ internal sealed record TreeInput(bool Create, DateTime? ExpectedChangedAt, Guid 
 [JsonSerializable(typeof(IndividualFilters))]
 [JsonSerializable(typeof(IndividualResults))]
 [JsonSerializable(typeof(IndividualDetails))]
+[JsonSerializable(typeof(RouteSummary[]))]
+[JsonSerializable(typeof(RouteDetails))]
+[JsonSerializable(typeof(CoordinatesInput))]
 [JsonSerializable(typeof(HistoryChoices))]
 [JsonSerializable(typeof(HistoryInput))]
 [JsonSerializable(typeof(TreeResults))]

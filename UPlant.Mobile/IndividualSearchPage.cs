@@ -8,11 +8,13 @@ internal sealed class IndividualSearchPage : ContentPage
 {
     private static readonly Color Ink = Color.FromArgb("#20362D");
     private static readonly Color Green = Color.FromArgb("#1C4836");
+    private static readonly Color Red = Color.FromArgb("#981B24");
     private static readonly Color BorderColor = Color.FromArgb("#D7E3DC");
     private readonly MobileSession _session;
     private readonly string _culture;
     private readonly Func<string, string> _translate;
     private readonly bool _showPrint;
+    private readonly RouteSummary? _route;
     private readonly Entry _name;
     private readonly Picker _sector;
     private readonly Picker _collection;
@@ -25,7 +27,7 @@ internal sealed class IndividualSearchPage : ContentPage
     private readonly ScrollView _form;
     private readonly Grid _body;
     private readonly Label _searchStatus = new() { TextColor = Ink, IsVisible = false };
-    private readonly Label _printStatus = new() { TextColor = Ink, IsVisible = false };
+    private readonly Label _actionStatus = new() { TextColor = Ink, IsVisible = false };
     private readonly CollectionView _results;
     private readonly System.Collections.ObjectModel.ObservableCollection<IndividualResult> _items = [];
     private CancellationTokenSource? _request;
@@ -37,13 +39,15 @@ internal sealed class IndividualSearchPage : ContentPage
     private bool _openingIndividual;
     private bool _selectingSuggestion;
 
-    public IndividualSearchPage(MobileSession session, string culture, Func<string, string> translate, bool showPrint)
+    public IndividualSearchPage(MobileSession session, string culture, Func<string, string> translate, bool showPrint,
+        RouteSummary? route = null)
     {
         _session = session;
         _culture = culture;
         _translate = translate;
         _showPrint = showPrint;
-        Title = translate(showPrint ? "Labels" : "Individual");
+        _route = route;
+        Title = route == null ? translate(showPrint ? "Labels" : "Individual") : route.Title;
         NavigationPage.SetHasNavigationBar(this, false);
         SafeAreaEdges = SafeAreaEdges.All;
         BackgroundColor = Colors.White;
@@ -93,7 +97,8 @@ internal sealed class IndividualSearchPage : ContentPage
 
         var heading = new Label
         {
-            Text = translate("IndividualSearchTitle"), FontSize = 24, FontAttributes = FontAttributes.Bold, TextColor = Ink
+            Text = route == null ? translate("IndividualSearchTitle") : string.Format(translate("RouteAddTo"), route.Title),
+            FontSize = 24, FontAttributes = FontAttributes.Bold, TextColor = Ink
         };
         SemanticProperties.SetHeadingLevel(heading, SemanticHeadingLevel.Level1);
         var header = new VerticalStackLayout
@@ -117,7 +122,7 @@ internal sealed class IndividualSearchPage : ContentPage
             SelectionMode = SelectionMode.None,
             ItemTemplate = new DataTemplate(CreateResultCard)
         };
-        var back = MakeButton("BackToMenu", false);
+        var back = MakeButton(route == null ? "BackToMenu" : "RouteBackToDetails", false);
         back.HorizontalOptions = LayoutOptions.Start;
         back.Margin = new Thickness(18, 8, 18, 0);
         back.Clicked += async (_, _) =>
@@ -139,13 +144,13 @@ internal sealed class IndividualSearchPage : ContentPage
         _body.Add(back, 0, 0);
         _body.Add(_form, 0, 1);
         _body.Add(_results, 0, 2);
-        var printFeedback = new Border
+        var actionFeedback = new Border
         {
-            Content = _printStatus, Padding = new Thickness(16, 10), StrokeThickness = 0,
+            Content = _actionStatus, Padding = new Thickness(16, 10), StrokeThickness = 0,
             BackgroundColor = Color.FromArgb("#EAF3ED")
         };
-        printFeedback.SetBinding(IsVisibleProperty, new Binding(nameof(IsVisible), source: _printStatus));
-        _body.Add(printFeedback, 0, 3);
+        actionFeedback.SetBinding(IsVisibleProperty, new Binding(nameof(IsVisible), source: _actionStatus));
+        _body.Add(actionFeedback, 0, 3);
         _body.SizeChanged += (_, _) => UpdateFormHeight();
         Content = _body;
     }
@@ -199,7 +204,9 @@ internal sealed class IndividualSearchPage : ContentPage
         var number = new Label { TextColor = Ink };
         var sector = new Label { TextColor = Ink };
         var collection = new Label { TextColor = Ink };
+        var state = new Label { FontAttributes = FontAttributes.Bold };
         var details = new VerticalStackLayout { Spacing = 5, Children = { name, number, sector, collection } };
+        if (!_showPrint) details.Children.Insert(1, state);
         Button? print = null;
         if (_showPrint)
         {
@@ -209,12 +216,12 @@ internal sealed class IndividualSearchPage : ContentPage
         }
         else
         {
-            var open = MakeButton("IndividualOpenDetails", true);
+            var open = MakeButton(_route == null ? "IndividualOpenDetails" : "RouteAddIndividual", true);
             open.Clicked += async (_, _) =>
             {
                 if (open.BindingContext is IndividualResult item)
                 {
-                    await OpenDetailsAsync(item.Id);
+                    await SelectIndividualAsync(item.Id, item);
                 }
             };
             details.Children.Add(open);
@@ -234,6 +241,8 @@ internal sealed class IndividualSearchPage : ContentPage
                 return;
             }
             name.Text = string.IsNullOrWhiteSpace(item.ScientificName) ? _translate("UnknownScientificName") : item.ScientificName;
+            state.Text = FormatState(item.State, item.IsDead);
+            state.TextColor = item.IsDead ? Red : Ink;
             SetDetail(number, "IndividualNumber", item.Number);
             SetDetail(sector, "IndividualSector", item.Sector);
             SetDetail(collection, "IndividualCollection", item.Collection);
@@ -247,7 +256,7 @@ internal sealed class IndividualSearchPage : ContentPage
 
     private async Task ScanIndividualAsync(Button scan)
     {
-        if (_openingIndividual)
+        if (_openingIndividual || (_route != null && _request != null))
         {
             return;
         }
@@ -258,7 +267,7 @@ internal sealed class IndividualSearchPage : ContentPage
             await SearchKeyboard.DismissAsync(_name);
             if (await IndividualQrScanner.ScanAsync(_session, _translate) is { } id)
             {
-                await OpenDetailsAsync(id);
+                await SelectIndividualAsync(id);
             }
         }
         catch (PermissionException)
@@ -276,9 +285,9 @@ internal sealed class IndividualSearchPage : ContentPage
         }
     }
 
-    private async Task OpenDetailsAsync(Guid id)
+    private async Task SelectIndividualAsync(Guid id, IndividualResult? result = null)
     {
-        if (_openingIndividual || Window == null)
+        if (_openingIndividual || Window == null || (_route != null && _request != null))
         {
             return;
         }
@@ -287,13 +296,65 @@ internal sealed class IndividualSearchPage : ContentPage
         {
             ClearSuggestions();
             await SearchKeyboard.DismissAsync(_name);
-            var page = new IndividualDetailsPage(_session, id, _culture, _translate);
-            await Navigation.PushAsync(page, animated: false);
+            if (_route is { } route)
+            {
+                await AddToRouteAsync(route, id, result);
+            }
+            else
+            {
+                var page = new IndividualDetailsPage(_session, id, _culture, _translate);
+                await Navigation.PushAsync(page, animated: false);
+            }
         }
         finally
         {
             _openingIndividual = false;
         }
+    }
+
+    private async Task AddToRouteAsync(RouteSummary route, Guid id, IndividualResult? result)
+    {
+        string? name = result?.ScientificName;
+        string? number = result?.Number;
+        string? state = result?.State;
+        var isDead = result?.IsDead == true;
+        if (result == null)
+        {
+            if (!await RunRequestAsync(async token =>
+            {
+                var individual = await _session.IndividualDetailsAsync(id, _culture, token);
+                token.ThrowIfCancellationRequested();
+                name = individual.ScientificName;
+                number = individual.Number;
+                state = individual.History.FirstOrDefault()?.State;
+                isDead = individual.IsDead;
+                ShowStatus(_actionStatus, null);
+            }, "IndividualLoadingDetails", _actionStatus)) return;
+        }
+
+        if (Window == null || Navigation.NavigationStack.LastOrDefault() != this) return;
+        var identity = string.IsNullOrWhiteSpace(name) ? _translate("UnknownScientificName") : name;
+        if (!string.IsNullOrWhiteSpace(number)) identity += $" · {number}";
+        var message = string.Format(_translate("RouteConfirmAddMessage"), identity, route.Title)
+            + $"\n\n{FormatState(state, isDead)}";
+        if (await DisplayAlertAsync(_translate("RouteAddIndividual"), message, _translate("RouteAdd"), _translate("Cancel"))
+            && Window != null && Navigation.NavigationStack.LastOrDefault() == this)
+        {
+            await RunRequestAsync(async token =>
+            {
+                var added = await _session.AddRouteIndividualAsync(route.Id, id, token);
+                token.ThrowIfCancellationRequested();
+                ShowStatus(_actionStatus, added ? "RouteIndividualAdded" : "RouteIndividualAlreadyPresent");
+                SemanticScreenReader.Default.Announce(_actionStatus.Text);
+            }, "IndividualSaving", _actionStatus);
+        }
+    }
+
+    private string FormatState(string? state, bool isDead)
+    {
+        var value = string.IsNullOrWhiteSpace(state)
+            ? _translate(isDead ? "RouteDead" : "IndividualStateUnavailable") : state.Trim();
+        return $"{_translate("IndividualState")} · {value}";
     }
 
     private void SetDetail(Label label, string key, string? value)
@@ -459,26 +520,29 @@ internal sealed class IndividualSearchPage : ContentPage
         }, "SearchingIndividuals");
     }
 
-    private async Task RunRequestAsync(Func<CancellationToken, Task> action, string loading)
+    private async Task<bool> RunRequestAsync(Func<CancellationToken, Task> action, string loading, Label? feedback = null)
     {
         if (_request != null)
         {
-            return;
+            return false;
         }
         using var request = new CancellationTokenSource();
         _request = request;
         UpdateButtons();
-        ShowStatus(_searchStatus, loading);
+        var status = feedback ?? _searchStatus;
+        ShowStatus(status, loading);
         try
         {
             await action(request.Token);
             if (loading == "LoadingIndividualFilters")
             {
-                ShowStatus(_searchStatus, null);
+                ShowStatus(status, null);
             }
+            return true;
         }
         catch (OperationCanceledException) when (request.IsCancellationRequested)
         {
+            return false;
         }
         catch (Exception ex) when (ex is HttpRequestException or JsonException or OperationCanceledException or ObjectDisposedException)
         {
@@ -486,11 +550,15 @@ internal sealed class IndividualSearchPage : ContentPage
             {
                 HttpStatusCode.Unauthorized => "IndividualSessionExpired",
                 HttpStatusCode.Forbidden => "IndividualAccessDenied",
+                HttpStatusCode.NotFound when loading == "IndividualLoadingDetails" => "IndividualRecordUnavailable",
+                HttpStatusCode.NotFound when loading == "IndividualSaving" => "RouteOrIndividualUnavailable",
                 HttpStatusCode.NotFound => "IndividualApiUnavailable",
                 _ when ex is ObjectDisposedException => "IndividualSessionExpired",
+                _ when loading == "IndividualSaving" => "IndividualSaveUnconfirmed",
                 _ => "IndividualSearchError"
             };
-            ShowStatus(_searchStatus, key);
+            ShowStatus(status, key);
+            return false;
         }
         finally
         {
@@ -513,14 +581,14 @@ internal sealed class IndividualSearchPage : ContentPage
         try
         {
             await SearchKeyboard.DismissAsync(_name);
-            var status = await Dymo640Bluetooth.PrintIndividualAsync(label, key => ShowStatus(_printStatus, key));
-            ShowStatus(_printStatus, status);
-            SemanticScreenReader.Default.Announce(_printStatus.Text);
+            var status = await Dymo640Bluetooth.PrintIndividualAsync(label, key => ShowStatus(_actionStatus, key));
+            ShowStatus(_actionStatus, status);
+            SemanticScreenReader.Default.Announce(_actionStatus.Text);
         }
         catch (Exception ex) when (ex is PermissionException or Java.Lang.SecurityException or Java.Lang.IllegalStateException)
         {
             System.Diagnostics.Debug.WriteLine(ex);
-            ShowStatus(_printStatus, "PrintUnavailable");
+            ShowStatus(_actionStatus, "PrintUnavailable");
         }
         finally
         {

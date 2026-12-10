@@ -13,6 +13,7 @@ using Microsoft.Extensions.Options;
 using UPlant.Controllers;
 using UPlant.Models;
 using UPlant.Models.DB;
+using UPlant.Services;
 
 
 namespace U_Plant.Controllers
@@ -350,30 +351,20 @@ namespace U_Plant.Controllers
             return Json(names, new System.Text.Json.JsonSerializerOptions());
         }
         
-        //public ActionResult Create([Bind(Include = "id,titolo,descrizione,ordinamento,attivo")]  Percorsi percorsi)
-        public ActionResult Inserisciindividuopercorso(Guid percorso, Guid individuo)
+        public async Task<IActionResult> Inserisciindividuopercorso(Guid percorso, Guid individuo, CancellationToken token)
         {
-
-
-            var indicerca = _context.IndividuiPercorso.Where(x => x.individuo == individuo && x.percorso == percorso);
-            if (indicerca.Count() == 0)
+            if (ModelState.IsValid)
             {
-                IndividuiPercorso indiper = new IndividuiPercorso();
-
-                indiper.percorso = percorso;
-                indiper.individuo = individuo;
-
-                if (ModelState.IsValid)
+                var result = await RouteIndividuals.AddAsync(_context, percorso, individuo, token);
+                if (result == RouteIndividuals.AddResult.NotFound)
                 {
-
-
-                    _context.IndividuiPercorso.Add(indiper);
-                    _context.SaveChanges();
+                    return NotFound();
+                }
+                if (result == RouteIndividuals.AddResult.Added)
+                {
                     AddPageAlerts(PageAlertType.Success, _languageService.Getkey("Message_5").ToString());
                     TempData["message"] = _languageService.Getkey("Message_5").ToString();
-
                     return RedirectToAction("Details", "Percorsi", new { id = percorso });
-
                 }
             }
             AddPageAlerts(PageAlertType.Warning, _languageService.Getkey("Message_2").ToString());
