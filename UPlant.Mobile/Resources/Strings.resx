@@ -81,7 +81,18 @@
   <data name="IndividualIpen" xml:space="preserve"><value>IPEN</value></data>
   <data name="IndividualPropagationDate" xml:space="preserve"><value>Data di propagazione</value></data>
   <data name="IndividualNotes" xml:space="preserve"><value>Note</value></data>
+  <data name="IndividualLatitude" xml:space="preserve"><value>Latitudine</value></data>
+  <data name="IndividualLongitude" xml:space="preserve"><value>Longitudine</value></data>
+  <data name="IndividualUseGps" xml:space="preserve"><value>Usa posizione GPS</value></data>
+  <data name="IndividualLocating" xml:space="preserve"><value>Rilevamento della posizione…</value></data>
+  <data name="IndividualConfirmLocation" xml:space="preserve"><value>Salvare queste coordinate?</value></data>
+  <data name="IndividualLocationAccuracy" xml:space="preserve"><value>Precisione stimata: ±{0:0.#} m</value></data>
+  <data name="IndividualLocationPermission" xml:space="preserve"><value>Consenti a UPlant Mobile di accedere alla posizione nelle impostazioni di Android.</value></data>
+  <data name="IndividualLocationDisabled" xml:space="preserve"><value>Attiva la posizione nelle impostazioni di Android e riprova.</value></data>
+  <data name="IndividualLocationUnsupported" xml:space="preserve"><value>La geolocalizzazione non è disponibile su questo dispositivo.</value></data>
+  <data name="IndividualLocationUnavailable" xml:space="preserve"><value>Posizione attuale non rilevata. Riprova in un luogo con segnale migliore.</value></data>
   <data name="IndividualState" xml:space="preserve"><value>Stato</value></data>
+  <data name="IndividualStateUnavailable" xml:space="preserve"><value>Non disponibile</value></data>
   <data name="IndividualCondition" xml:space="preserve"><value>Condizione</value></data>
   <data name="IndividualAuthor" xml:space="preserve"><value>Autore</value></data>
   <data name="IndividualCultivation" xml:space="preserve"><value>Operazioni colturali</value></data>
@@ -124,4 +135,27 @@
   <data name="TreeOutcome" xml:space="preserve"><value>Esito</value></data>
   <data name="TreeEditIntervention" xml:space="preserve"><value>Modifica intervento</value></data>
   <data name="TreeMarkClosed" xml:space="preserve"><value>Intervento chiuso</value></data>
+  <data name="Routes" xml:space="preserve"><value>Percorsi</value></data>
+  <data name="RouteBackToList" xml:space="preserve"><value>Torna ai percorsi</value></data>
+  <data name="RouteBackToDetails" xml:space="preserve"><value>Torna al percorso</value></data>
+  <data name="RouteLoading" xml:space="preserve"><value>Caricamento…</value></data>
+  <data name="RouteListEmpty" xml:space="preserve"><value>Nessun percorso disponibile.</value></data>
+  <data name="RouteInactive" xml:space="preserve"><value>{0} (non attivo)</value></data>
+  <data name="RouteUnavailable" xml:space="preserve"><value>Il percorso non è più disponibile.</value></data>
+  <data name="RouteIndividuals" xml:space="preserve"><value>Individui nel percorso</value></data>
+  <data name="RouteIndividualsEmpty" xml:space="preserve"><value>Nessun individuo nel percorso.</value></data>
+  <data name="RouteAddIndividuals" xml:space="preserve"><value>Aggiungi individui</value></data>
+  <data name="RouteAddIndividual" xml:space="preserve"><value>Aggiungi al percorso</value></data>
+  <data name="RouteAddTo" xml:space="preserve"><value>Aggiungi a {0}</value></data>
+  <data name="RouteConfirmAddMessage" xml:space="preserve"><value>Aggiungere {0} al percorso «{1}»?</value></data>
+  <data name="RouteAdd" xml:space="preserve"><value>Aggiungi</value></data>
+  <data name="RouteIndividualAdded" xml:space="preserve"><value>Individuo aggiunto al percorso.</value></data>
+  <data name="RouteIndividualAlreadyPresent" xml:space="preserve"><value>L’individuo è già nel percorso.</value></data>
+  <data name="RouteOrIndividualUnavailable" xml:space="preserve"><value>Il percorso o l’individuo non è più disponibile.</value></data>
+  <data name="RouteDead" xml:space="preserve"><value>Morta</value></data>
+  <data name="RouteRemoveIndividual" xml:space="preserve"><value>Rimuovi dal percorso</value></data>
+  <data name="RouteConfirmRemoveMessage" xml:space="preserve"><value>Rimuovere {0} dal percorso «{1}»?</value></data>
+  <data name="RouteRemove" xml:space="preserve"><value>Rimuovi</value></data>
+  <data name="RouteIndividualRemoved" xml:space="preserve"><value>Individuo rimosso dal percorso.</value></data>
+  <data name="RouteRemoveUnconfirmed" xml:space="preserve"><value>Rimozione non confermata. Riapri il percorso per verificare.</value></data>
 </root>

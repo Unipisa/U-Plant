@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Net;
 using System.Text.Json;
 using Microsoft.Maui.Controls.Shapes;
+using Microsoft.Maui.Devices.Sensors;
 
 namespace UPlant.Mobile;
 
@@ -20,6 +21,7 @@ internal sealed class IndividualDetailsPage : ContentPage
     private readonly VerticalStackLayout _lists = new() { Spacing = 12 };
     private readonly Label _feedback = new() { TextColor = Ink, IsVisible = false };
     private readonly ScrollView _scroll;
+    private readonly Button _gps;
     private readonly Button _retry;
     private IndividualDetails? _details;
     private bool _busy;
@@ -45,6 +47,9 @@ internal sealed class IndividualDetailsPage : ContentPage
             }
         }, secondary: true);
         back.HorizontalOptions = LayoutOptions.Start;
+        _gps = Button("IndividualUseGps", EditCoordinatesAsync);
+        _gps.IsVisible = false;
+        _actions.Children.Add(_gps);
         _actions.Children.Add(Button("IndividualAddHistory", EditHistoryAsync));
         _actions.Children.Add(Button("IndividualAddImage", () => EditAttachmentAsync(image: true)));
         _actions.Children.Add(Button("IndividualAddDocument", () => EditAttachmentAsync(image: false)));
@@ -96,13 +101,19 @@ internal sealed class IndividualDetailsPage : ContentPage
         _summary.Children.Clear();
         _summary.Children.Add(Heading(string.IsNullOrWhiteSpace(detail.ScientificName)
             ? _translate("UnknownScientificName") : detail.ScientificName, major: true));
+        var currentState = detail.History.FirstOrDefault()?.State;
+        AddValue(_summary, "IndividualState", string.IsNullOrWhiteSpace(currentState)
+            ? _translate(detail.IsDead ? "RouteDead" : "IndividualStateUnavailable") : currentState);
         AddValue(_summary, "IndividualNumber", detail.Number);
         AddValue(_summary, "IndividualIpen", detail.Ipen);
         AddValue(_summary, "IndividualSector", detail.Sector);
         AddValue(_summary, "IndividualCollection", detail.Collection);
         AddValue(_summary, "IndividualPropagationDate", detail.PropagationDate.ToString("d", _culture));
+        AddValue(_summary, "IndividualLatitude", detail.Latitude);
+        AddValue(_summary, "IndividualLongitude", detail.Longitude);
         AddValue(_summary, "IndividualNotes", detail.Notes);
         _actions.IsVisible = detail.CanEdit;
+        _gps.IsVisible = detail.CanEditCoordinates;
 
         _lists.Children.Clear();
         var history = new VerticalStackLayout { Spacing = 7 };
@@ -202,6 +213,56 @@ internal sealed class IndividualDetailsPage : ContentPage
             list.Children.Add(Text(_translate("IndividualEmptyList")));
         }
         _lists.Children.Add(list);
+    }
+
+    private async Task EditCoordinatesAsync()
+    {
+        Location? location = null;
+        try
+        {
+            if (!await RunAsync("IndividualLocating", async token =>
+            {
+                var request = new GeolocationRequest(GeolocationAccuracy.Best, TimeSpan.FromSeconds(25));
+                location = await Geolocation.Default.GetLocationAsync(request, token);
+                token.ThrowIfCancellationRequested();
+            }))
+            {
+                return;
+            }
+        }
+        catch (Exception ex) when (ex is PermissionException or Java.Lang.SecurityException
+            or FeatureNotEnabledException or FeatureNotSupportedException)
+        {
+            ShowFeedback(ex switch
+            {
+                PermissionException or Java.Lang.SecurityException => "IndividualLocationPermission",
+                FeatureNotEnabledException => "IndividualLocationDisabled",
+                _ => "IndividualLocationUnsupported"
+            });
+            return;
+        }
+
+        // Android may return a cached fix when the location request times out.
+        if (location == null || DateTimeOffset.UtcNow - location.Timestamp > TimeSpan.FromSeconds(30)
+            || location.Latitude is not (>= -90 and <= 90) || location.Longitude is not (>= -180 and <= 180))
+        {
+            ShowFeedback("IndividualLocationUnavailable");
+            return;
+        }
+
+        var coordinates = new CoordinatesInput((decimal)location.Latitude, (decimal)location.Longitude);
+        var message = $"{_translate("IndividualLatitude")} · {coordinates.Latitude.ToString("0.######", _culture)}\n"
+            + $"{_translate("IndividualLongitude")} · {coordinates.Longitude.ToString("0.######", _culture)}";
+        if (location.Accuracy is > 0 and < double.PositiveInfinity)
+        {
+            message += "\n" + string.Format(_culture, _translate("IndividualLocationAccuracy"), location.Accuracy.Value);
+        }
+
+        if (await DisplayAlertAsync(_translate("IndividualConfirmLocation"), message,
+            _translate("IndividualSave"), _translate("Cancel")))
+        {
+            await SaveAsync(token => _session.UpdateCoordinatesAsync(_id, coordinates, token));
+        }
     }
 
     private async Task EditHistoryAsync()
@@ -346,6 +407,7 @@ internal sealed class IndividualDetailsPage : ContentPage
                 HttpStatusCode.NotImplemented => "IndividualImagesUnavailable",
                 _ when ex is ObjectDisposedException => "IndividualSessionExpired",
                 _ when loading == "IndividualLoadingAttachment" => "IndividualAttachmentUnavailable",
+                _ when loading == "IndividualLocating" => "IndividualLocationUnavailable",
                 _ when loading == "IndividualSaving" => "IndividualSaveUnconfirmed",
                 _ => "IndividualSearchError"
             });

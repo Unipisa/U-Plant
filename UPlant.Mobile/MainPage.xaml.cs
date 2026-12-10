@@ -72,11 +72,13 @@ public partial class MainPage : ContentPage
         LabelsButton.IsVisible = _profile?.CanUseLabels == true;
         TreesButton.Text = Translate("Trees");
         TreesButton.IsVisible = _profile?.CanViewTrees == true;
+        RoutesButton.Text = Translate("Routes");
+        RoutesButton.IsVisible = _profile?.CanViewRoutes == true;
         SignOutButton.Text = Translate("SignOut");
 
         var status = _statusKey;
         if (status == null && _profile != null
-            && !IndividualButton.IsVisible && !LabelsButton.IsVisible && !TreesButton.IsVisible)
+            && !IndividualButton.IsVisible && !LabelsButton.IsVisible && !TreesButton.IsVisible && !RoutesButton.IsVisible)
         {
             status = "NoPermissions";
         }
@@ -253,6 +255,14 @@ public partial class MainPage : ContentPage
         if (_session is { } session && _profile?.CanViewTrees == true && Navigation.NavigationStack.Count == 1)
         {
             await Navigation.PushAsync(new TreeSearchPage(session, _culture.Name, Translate), animated: false);
+        }
+    }
+
+    private async void OnRoutesClicked(object? sender, EventArgs e)
+    {
+        if (_session is { } session && _profile?.CanViewRoutes == true && Navigation.NavigationStack.Count == 1)
+        {
+            await Navigation.PushAsync(new RoutesPage(session, _culture.Name, Translate), animated: false);
         }
     }
 

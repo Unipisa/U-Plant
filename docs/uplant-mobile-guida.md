@@ -1,6 +1,6 @@
 # UPlant Mobile per Android
 
-UPlant Mobile permette di consultare gli individui, stampare le etichette con la DYMO 640CB e gestire gli interventi sugli alberi. L’interfaccia è disponibile in italiano e inglese.
+UPlant Mobile permette di consultare gli individui, aggiornare le coordinate sul campo, gestire gli individui nei percorsi, stampare le etichette con la DYMO 640CB e gestire gli interventi sugli alberi. L’interfaccia è disponibile in italiano e inglese.
 
 ## Primo accesso
 
@@ -13,20 +13,39 @@ UPlant Mobile permette di consultare gli individui, stampare le etichette con la
 ## Individuo
 
 1. Apri **Individuo**. Tocca **Leggi QR**, autorizza la fotocamera e inquadra il codice dell’etichetta del portale configurato. Puoi anche inserire il **Nome scientifico**, scegliere un suggerimento o toccare **Cerca**, poi aprire il risultato con **Apri scheda**.
-2. Usa **Ricerca avanzata** se vuoi restringere la ricerca per **Settore** o **Collezione**. I suggerimenti del nome compaiono da tre caratteri. Quando ne selezioni uno, la ricerca parte e la tastiera si chiude.
-3. Nella scheda puoi consultare progressivo, IPEN, settore, collezione e storico. Tocca il nome di un’immagine per vederla in UPlant Mobile. Tocca il nome di un documento per aprirlo con un’app compatibile sul telefono.
+2. Usa **Ricerca avanzata** se vuoi restringere la ricerca per **Settore** o **Collezione**. I suggerimenti del nome compaiono da tre caratteri. Quando ne selezioni uno, la ricerca parte e la tastiera si chiude. Dal risultato puoi leggere lo **Stato** sotto il nome scientifico, ad esempio **Vivo**, **Malato** o **Morto**. Lo stato **Morto** è evidenziato in rosso.
+3. Nella scheda puoi consultare stato attuale, progressivo, IPEN, settore, collezione e storico. Quando sono presenti, vedi anche latitudine e longitudine. Tocca il nome di un’immagine per vederla in UPlant Mobile. Tocca il nome di un documento per aprirlo con un’app compatibile sul telefono.
 
 L’apertura degli allegati richiede UPlant Mobile **0.2.3** e il portale aggiornato.
 
 Dalla versione **0.2.2**, **Leggi QR** riconosce anche il collegamento breve stampato sull’etichetta dell’individuo da 12 mm. Per leggere un QR di un altro portale, tocca **Esci dall’app**, inserisci l’indirizzo HTTPS completo di quel portale e accedi di nuovo. Il QR della bustina stampata dal dettaglio dell’accessione apre l’accessione nel browser con la fotocamera del telefono.
 
-Se il profilo consente la modifica, trovi tre pulsanti nella scheda.
+Se il profilo consente la modifica, puoi aggiungere storico, immagini e documenti dalla scheda.
 
 - **+ Storico** aggiunge una riga di storico. Seleziona stato e condizione, descrivi le operazioni colturali e tocca **Salva**. La riga riporta l’utente che l’ha registrata.
 - **+ Immagine** permette di scegliere un’immagine sul telefono e inserire descrizione e crediti prima di salvarla.
 - **+ Documento** permette di scegliere un file sul telefono e aggiungere una descrizione prima di salvarlo.
 
 Attendi **Salvato sul server** prima di lasciare la scheda. Storico, documenti e immagini sono associati all’individuo nel portale. Formati e dimensioni degli allegati dipendono dalla configurazione del server. L’elaborazione delle immagini richiede un server Windows.
+
+### Salvare la posizione GPS
+
+1. Raggiungi l’individuo e apri la sua scheda con la ricerca oppure con **Leggi QR**.
+2. Tocca **Usa posizione GPS**. Alla prima richiesta, consenti ad Android l’accesso alla posizione mentre usi l’app. Se Android offre la scelta, seleziona la posizione precisa.
+3. Controlla latitudine, longitudine e precisione stimata, quando disponibile. Tocca **Salva** per aggiornare le coordinate nel portale oppure **Annulla** per scartare il rilevamento.
+4. Attendi **Salvato sul server** e verifica le coordinate nella scheda.
+
+Il pulsante è disponibile per **Administrator** e **Operator**. Il GPS e lo stato nei risultati richiedono UPlant Mobile **0.2.6** e il portale aggiornato.
+
+## Percorsi
+
+1. Dal menu apri **Percorsi** e seleziona un percorso esistente. Nella scheda trovi gli individui già associati. Un indicatore rosso e la scritta **Morta** evidenziano le piante registrate come morte.
+2. Tocca **Aggiungi individui**. Puoi usare la stessa ricerca di **Individuo**, con nome scientifico, suggerimenti, filtri per settore e collezione, oppure toccare **Leggi QR** e inquadrare l’etichetta.
+3. Dalla ricerca tocca **Aggiungi al percorso** sul risultato desiderato. I risultati mostrano già lo stato della pianta. Con il QR, l’app passa direttamente alla conferma.
+4. Controlla nome, progressivo, stato e percorso, quindi tocca **Aggiungi**. Puoi continuare ad aggiungere individui allo stesso percorso. Se uno è già presente, l’app lo segnala.
+5. Tocca **Torna al percorso** per vedere la lista aggiornata. Per rimuovere un individuo, tocca il **cestino** sulla sua riga e conferma con **Rimuovi**. L’operazione rimuove il collegamento al percorso selezionato.
+
+Possono aggiungere e rimuovere individui gli **Administrator** e gli **Operator** con ruolo **Discover**. I **Reader** con ruolo **Discover** possono consultare i percorsi. La sezione richiede UPlant Mobile **0.2.6** e il portale aggiornato.
 
 ## Etichette
 
@@ -51,6 +70,8 @@ Per aprire, aggiornare e chiudere interventi serve un profilo **Administrator** 
 | Il portale non si apre o la ricerca mobile è indisponibile | Verifica l’indirizzo HTTPS, la connessione del telefono e che il portale sia stato aggiornato per UPlant Mobile. |
 | Un pulsante manca o una schermata dice che non hai accesso | Chiedi all’amministratore di verificare i ruoli del tuo account nel portale. |
 | Il QR non apre la scheda | Controlla il permesso della fotocamera e che il codice provenga dallo stesso portale configurato nell’app. Puoi cercare la scheda manualmente. |
+| Il GPS non rileva la posizione o mostra una precisione insufficiente | Attiva la posizione, controlla il permesso di UPlant Mobile e riprova in un luogo con segnale migliore. |
+| Dopo una rimozione l’app chiede di verificare | Riapri il percorso per verificare se l’individuo è ancora presente. |
 | La stampante non viene trovata | Attiva il Bluetooth e controlla che la 640CB sia accesa e vicina. Se l’app ne trova più di una, lascia accesa quella che vuoi usare. |
 | Un allegato viene rifiutato | Verifica il formato e la dimensione consentiti dal portale. |
 | L’app dice che l’intervento è stato modificato | Tocca **Aggiorna scheda**, controlla i dati aggiornati e ripeti la modifica. |
