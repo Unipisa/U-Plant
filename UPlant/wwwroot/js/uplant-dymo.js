@@ -40,7 +40,7 @@
         const format = showDialog() ? null : data.labelFormat || ticketForm.dataset.individualFormat || null;
         const clean = function (value) { return String(value || '').replace(/\s+/g, ' ').trim(); };
         const fields = new FormData(ticketForm);
-        fields.set('name', clean(data.labelName));
+        fields.set('name', clean(format === 'individual-19' ? data.labelName19 || data.labelName : data.labelName));
         fields.set('ipen', clean(data.labelIpen));
         fields.set('number', clean(data.labelProgressivo));
         if (format !== 'seed-12') {

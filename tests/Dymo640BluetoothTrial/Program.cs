@@ -152,6 +152,30 @@ internal static class Trial
             Console.WriteLine($"QR da 19 mm su {portal}: {module} punti per modulo.");
         }
 
+        var longName = Sample with { Format = LabelRequest.Individual19, Name = "Chrysanthemum leucanthemifolium" };
+        var wrapped = WindowsLabel.Individual19Lines(longName, text => text.Length * 13);
+        if (wrapped[0] != "Chrysanthemum" || wrapped[1] != "leucanthemifolium")
+            throw new IOException("Il binomio lungo deve andare a capo sul nastro da 19 mm.");
+        var extended = WindowsLabel.Individual19Lines(longName with { Name = "Quercus robur fastigiata longissima" }, text => text.Length * 13);
+        if (extended[0] != "Quercus robur" || extended[1] != "fastigiata longissima")
+            throw new IOException("Il nome esteso deve andare a capo dopo la specie.");
+        var detailed = Sample with
+        {
+            Format = LabelRequest.Individual19,
+            Name = "Rhododendron ferrugineum subsp. test var. alba 'Rosea'",
+            Ipen = "IT-0-PI-1234567890123456789012345678901234567890"
+        };
+        var lines = WindowsLabel.Individual19Lines(detailed, text => text.Length);
+        if (lines.Length != 4 || lines[0] != "Rhododendron ferrugineum" || lines[1] != "subsp. test var. alba 'Rosea'"
+            || lines[2] != detailed.Ipen || lines[3] != "0002")
+            throw new IOException("Testo incompleto sulle quattro righe da 19 mm.");
+        var fullNumber = Sample with { Ipen = "xx-0-PI-2026-0373", Number = "2026-0373/0001" };
+        if (!WindowsLabel.Individual19Lines(fullNumber, text => text.Length).SequenceEqual(new[] { Sample.Name, fullNumber.Ipen, "0001" }))
+            throw new IOException("Dopo l'IPEN deve comparire solo il numero breve dell'individuo.");
+        var (longWidth, longRaster) = ReadRaster(WindowsLabel.Encode(detailed), 100);
+        if (ReadQr(longWidth, longRaster) == null)
+            throw new IOException("QR non leggibile con nome esteso.");
+
         var (seedWidth, seedRaster) = ReadRaster(WindowsLabel.Encode(Sample with
         {
             Format = LabelRequest.Seed12, Url = "", Number = ""

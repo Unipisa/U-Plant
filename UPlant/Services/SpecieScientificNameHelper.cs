@@ -56,6 +56,9 @@ public static class SpecieScientificNameHelper
         return NormalizeSpacing(string.Join(" ", parts));
     }
 
+    public static string ComposeLabel(string genus, string nome, string subspecie, string varieta, string cult) =>
+        Compose(genus, nome, null, subspecie, null, varieta, null, cult, null);
+
     public static string Compose(Specie specie, string genus)
     {
         return Compose(genus, specie.nome, specie.autori, specie.subspecie, specie.autorisub, specie.varieta, specie.autorivar, specie.cult, specie.autoricult);
