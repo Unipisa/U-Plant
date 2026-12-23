@@ -12,6 +12,7 @@ namespace UPlant.Dymo.Windows;
 internal static class WindowsLabel
 {
     private const int QuietZoneModules = 4;
+    private const int PreferredTextWidth = 375;
 
     public static byte[][] Encode(LabelRequest label)
     {
@@ -19,7 +20,7 @@ internal static class WindowsLabel
         const int rightMargin = 18;
         var (printableRows, fontSize, linePitch) = label.Format switch
         {
-            LabelRequest.Individual19 => (100, 24, 28),
+            LabelRequest.Individual19 => (100, 19, 25),
             LabelRequest.Individual12 => (60, 16, 19),
             LabelRequest.Seed12 or LabelRequest.Seed12Qr => (60, 20, 25),
             null => (height, 30, 36),
@@ -37,12 +38,33 @@ internal static class WindowsLabel
         var textLeft = qr == null ? 12 : narrowQr ? 12 + (qr.Width + 2 * QuietZoneModules) * module : 156;
 
         string[] lines = seed ? [label.Name, label.Ipen] : [label.Name, label.Ipen, label.Number];
-        using var font = new Font("Segoe UI", fontSize, FontStyle.Bold, GraphicsUnit.Pixel);
+        using var baseFont = new Font("Segoe UI", fontSize, FontStyle.Bold, GraphicsUnit.Pixel);
         using var format = StringFormat.GenericTypographic;
         using var measure = new Bitmap(1, 1);
         using var measureGraphics = Graphics.FromImage(measure);
-        var width = Math.Max(150, textLeft + (int)Math.Ceiling(lines.Max(line =>
-            measureGraphics.MeasureString(line, font, PointF.Empty, format).Width)) + rightMargin);
+        float Measure(string line, Font font) => measureGraphics.MeasureString(line, font, PointF.Empty, format).Width;
+        if (label.Format == LabelRequest.Individual19)
+        {
+            lines = Individual19Lines(label, line => Measure(line, baseFont));
+            linePitch = printableRows / Math.Max(2, lines.Length);
+            fontSize = lines.Length switch { 4 => 19, 3 => 24, _ => 30 };
+        }
+        using var font = new Font(baseFont.FontFamily, fontSize, FontStyle.Bold, GraphicsUnit.Pixel);
+        float SizeFor(string line)
+        {
+            if (label.Format != LabelRequest.Individual19) return fontSize;
+            // Aim for about 53 mm of text at 180 dpi, then extend the tape for readability.
+            var measured = Measure(line, font);
+            return measured <= PreferredTextWidth ? fontSize : Math.Max(15, MathF.Floor(fontSize * PreferredTextWidth / measured));
+        }
+        var sizes = lines.Select(SizeFor).ToArray();
+        var widest = 0f;
+        for (var i = 0; i < lines.Length; i++)
+        {
+            using var fitted = new Font(font.FontFamily, sizes[i], font.Style, GraphicsUnit.Pixel);
+            widest = Math.Max(widest, Measure(lines[i], fitted));
+        }
+        var width = Math.Max(150, textLeft + (int)Math.Ceiling(widest) + rightMargin);
         if (width > Dymo640PrintJob.MaxColumns) throw new FormatException("Il testo è troppo lungo per l'etichetta.");
 
         using var image = new Bitmap(width, height, PixelFormat.Format32bppArgb);
@@ -59,7 +81,11 @@ internal static class WindowsLabel
 
         var textTop = label.Format == null ? 9 : (height - lines.Length * linePitch) / 2;
         for (var index = 0; index < lines.Length; index++)
-            graphics.DrawString(lines[index], font, Brushes.Black, new PointF(textLeft, textTop + index * linePitch), format);
+        {
+            using var fitted = new Font(font.FontFamily, sizes[index], font.Style, GraphicsUnit.Pixel);
+            var y = textTop + index * linePitch + (fontSize - sizes[index]) / 2;
+            graphics.DrawString(lines[index], fitted, Brushes.Black, new PointF(textLeft, y), format);
+        }
 
         var raster = new byte[width * height / 8];
         for (var x = 0; x < width; x++)
@@ -67,6 +93,34 @@ internal static class WindowsLabel
             if (image.GetPixel(x, y).R < 128)
                 raster[x * (height / 8) + (height - 1 - y) / 8] |= (byte)(0x80 >> (y % 8));
         return Dymo640PrintJob.Encode(width, raster, label.Copies).ToArray();
+    }
+
+    internal static string[] Individual19Lines(LabelRequest label, Func<string, float> measure)
+    {
+        var name = label.Name.Trim();
+        var split = new[] { " subsp. ", " var. ", " '" }
+            .Select(marker => name.IndexOf(marker, StringComparison.OrdinalIgnoreCase))
+            .Where(i => i > 0).DefaultIfEmpty(name.Length).Min();
+        if (split == name.Length && measure(name) > PreferredTextWidth)
+        {
+            // Keep the binomial together when there is a suffix, otherwise wrap between its words.
+            var genusEnd = name.IndexOf(' ');
+            if (genusEnd > 0)
+            {
+                var speciesEnd = name.IndexOf(' ', genusEnd + 1);
+                split = speciesEnd > 0 ? speciesEnd : genusEnd;
+            }
+        }
+        var first = name[..split];
+        var second = name[split..].Trim();
+        var ipen = label.Ipen.Trim();
+        var number = label.Number.Trim();
+        number = number[(number.LastIndexOf('/') + 1)..];
+        var lines = new List<string> { first };
+        if (second.Length > 0) lines.Add(second);
+        if (ipen.Length > 0) lines.Add(ipen);
+        if (number.Length > 0) lines.Add(number);
+        return lines.ToArray();
     }
 
     private static BitMatrix CreateNarrowQr(string url, int rows)

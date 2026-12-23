@@ -8,6 +8,7 @@
 }
 
 <button type="button" class="btn btn-info btn-xs" title="Stampa etichetta" aria-label="Stampa etichetta" data-uplant-label
+        data-label-name19="@UPlant.Services.SpecieScientificNameHelper.ComposeLabel(species.genereNavigation?.descrizione, species.nome, species.subspecie, species.varieta, species.cult)"
         data-label-name="@labelName" data-label-ipen="@accession.ipen"
         data-label-progressivo="@number"
         data-label-url="@Url.Action("Details", "Individui", new { id = Model.id }, Context.Request.Scheme)">

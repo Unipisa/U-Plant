@@ -352,6 +352,7 @@ namespace UPlant.Controllers
                 datainserimento = r.datainserimento,
                 countimg = r.numero_immagini.ToString(), //_context.ImmaginiIndividuo.Where(a => a.individuo == r.id).Count().ToString(),
                 nomeetichetta = IndividualSearch.LabelName(r),
+                LabelName19 = SpecieScientificNameHelper.ComposeLabel(r.genere, r.nome, r.subspecie, r.varieta, r.cult),
                 latitudine = coordinateById.ContainsKey(r.id) ? coordinateById[r.id].latitudine : null,
                 longitudine = coordinateById.ContainsKey(r.id) ? coordinateById[r.id].longitudine : null
             }).ToList();
@@ -1021,15 +1022,9 @@ namespace UPlant.Controllers
             {
                  fileName = "Individui" + Guid.NewGuid().ToString() + ".xlsx";
             }
-                string basepath = t.Pathfile.TempExportsPath;
-
+            string basepath = t.Pathfile.TempExportsPath;
+            Directory.CreateDirectory(basepath);
             string fileFullname = Path.Combine(basepath, fileName);
-          
-
-            if (Path.Exists(fileFullname))
-            {
-                fileFullname = Path.Combine(basepath, fileName);
-            }
 
             using (SpreadsheetDocument package = SpreadsheetDocument.Create(fileFullname, SpreadsheetDocumentType.Workbook))
             {

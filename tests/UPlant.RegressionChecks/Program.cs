@@ -474,7 +474,7 @@ using (var fixture = new Fixture())
 
     Check(await controller.EsportaGravoStyle(individual.id, true, default) is FileContentResult file
         && file.FileDownloadName == "Achillea clypeolata Sm.txt"
-        && Encoding.UTF8.GetString(file.FileContents) == "\uFEFFAchillea clypeolata Sm.;;Asteraceae;Angola, Namibia;(Olartico)",
+        && Encoding.UTF8.GetString(file.FileContents) == "\uFEFFAchillea clypeolata Sm.;;Asteraceae;Angola, Namibia;(Olartico);Angola, Namibia",
         "GravoStyle export writes a UTF-8 data row, retaining empty fields and commas in values");
 
     species.arealeNavigation.descrizione = "Angola; Namibia";
@@ -482,8 +482,30 @@ using (var fixture = new Fixture())
     species.regnoNavigation.descrizione = "(Olartico)";
     Check(await controller.EsportaGravoStyle(individual.id, false, default) is FileContentResult pipe
         && pipe.FileDownloadName == "Achillea clypeolata Sm. _ aff-pipe.txt"
-        && Encoding.UTF8.GetString(pipe.FileContents) == "\uFEFFAchillea clypeolata Sm. / aff.||Asteraceae|Angola; Namibia|Olartico",
+        && Encoding.UTF8.GetString(pipe.FileContents) == "\uFEFFAchillea clypeolata Sm. / aff.||Asteraceae|Angola; Namibia|Olartico|Angola; Namibia",
         "GravoStyle export sanitizes the filename and preserves punctuation and the optional parentheses in the data");
+
+    species.nome_scientifico = "Hypericum elodes L.";
+    species.nome_comune = "Erba di San Giovanni delle torbiere, Iperico delle torbiere";
+    species.genereNavigation.famigliaNavigation.descrizione = "Hypericaceae";
+    species.arealeNavigation.descrizione = "W Europa";
+    Check(await controller.EsportaGravoStyle(individual.id, true, default) is FileContentResult firstName
+        && Encoding.UTF8.GetString(firstName.FileContents) == "\uFEFFHypericum elodes L.;Erba di San Giovanni delle torbiere;Hypericaceae;W Europa;(Olartico);W Europa",
+        "GravoStyle exports only the first comma-separated common name");
+
+    foreach (var (areale, regno, expected) in new[]
+    {
+        (" Non Definito ", "Olartico", ";(Olartico);"),
+        ("W Europa", "(not defined)", "W Europa;;W Europa"),
+        ("NOT DEFINED", "non definito", ";;")
+    })
+    {
+        species.arealeNavigation.descrizione = areale;
+        species.regnoNavigation.descrizione = regno;
+        Check(await controller.EsportaGravoStyle(individual.id, true, default) is FileContentResult result
+            && Encoding.UTF8.GetString(result.FileContents) == "\uFEFFHypericum elodes L.;Erba di San Giovanni delle torbiere;Hypericaceae;" + expected,
+            $"GravoStyle keeps empty columns for undefined values ({areale}, {regno})");
+    }
 
     accession.organizzazione = Guid.NewGuid();
     Check(await controller.EsportaGravoStyle(individual.id, false, default) is NotFoundResult,

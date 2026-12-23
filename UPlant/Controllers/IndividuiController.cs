@@ -161,16 +161,19 @@ namespace UPlant.Controllers
             {
                 regno = regno[1..^1].Trim();
             }
+            regno = OmettiNonDefinito(regno);
             if (regnoTraParentesi && regno.Length > 0)
             {
                 regno = $"({regno})";
             }
 
             // GravoStyle estrae le liste per posizione, quindi va mantenuta anche una colonna vuota.
+            var nomeComune = CampoGravoStyle(dati.NomeComune?.Split(',', 2)[0]);
+            var areale = OmettiNonDefinito(CampoGravoStyle(dati.Areale));
             string[] campi =
             [
-                CampoGravoStyle(dati.NomeScientifico), CampoGravoStyle(dati.NomeComune),
-                CampoGravoStyle(dati.Famiglia), CampoGravoStyle(dati.Areale), regno
+                CampoGravoStyle(dati.NomeScientifico), nomeComune,
+                CampoGravoStyle(dati.Famiglia), areale, regno, areale
             ];
             // Le virgole fanno parte di alcune descrizioni di areali e regni.
             var separatore = campi.Any(campo => campo.Contains(';')) ? '|' : ';';
@@ -192,6 +195,10 @@ namespace UPlant.Controllers
             var suffisso = separatore == '|' ? "-pipe" : "";
             return File(contenuto, "text/plain; charset=utf-8", $"{nomeFile}{suffisso}.txt");
         }
+
+        private static string OmettiNonDefinito(string valore) =>
+            valore.Equals("Non definito", StringComparison.OrdinalIgnoreCase) ||
+            valore.Equals("Not defined", StringComparison.OrdinalIgnoreCase) ? "" : valore;
 
         private static string CampoGravoStyle(string valore) =>
             valore == null ? "" : string.Join(' ', valore.Split((char[])null, StringSplitOptions.RemoveEmptyEntries));
