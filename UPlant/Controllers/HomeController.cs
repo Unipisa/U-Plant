@@ -1021,15 +1021,9 @@ namespace UPlant.Controllers
             {
                  fileName = "Individui" + Guid.NewGuid().ToString() + ".xlsx";
             }
-                string basepath = t.Pathfile.TempExportsPath;
-
+            string basepath = t.Pathfile.TempExportsPath;
+            Directory.CreateDirectory(basepath);
             string fileFullname = Path.Combine(basepath, fileName);
-          
-
-            if (Path.Exists(fileFullname))
-            {
-                fileFullname = Path.Combine(basepath, fileName);
-            }
 
             using (SpreadsheetDocument package = SpreadsheetDocument.Create(fileFullname, SpreadsheetDocumentType.Workbook))
             {
