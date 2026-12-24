@@ -26,7 +26,11 @@
                     </a>
           
                     <span class="mr-2" title="@ViewBag.WfoDatasetMessage">
-                        @if (ViewBag.WfoDatasetIsLatest == true)
+                        @if (ViewBag.WfoDatasetVerified != true)
+                        {
+                            <i class="fa fa-circle-question text-secondary" aria-hidden="true"></i>
+                        }
+                        else if (ViewBag.WfoDatasetIsLatest == true)
                         {
                             <i class="fa fa-bell text-success" aria-hidden="true"></i>
                         }

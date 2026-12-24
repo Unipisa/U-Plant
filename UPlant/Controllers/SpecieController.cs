@@ -18,13 +18,10 @@ namespace UPlant.Controllers
     public class SpecieController : BaseController
     {
         private const int MaxPageSize = 100;
-        private const string DefaultWfoDatasetPageUrl = "https://zenodo.org/records/18007552";
-        private const string DefaultWfoDatasetDownloadUrl = "https://zenodo.org/records/18007552/files/wfo_plantlist_2025-12.zip?download=1";
-        private const string DefaultWfoDatasetFileName = "wfo_plantlist_2025-12.zip";
-        private const string DefaultWfoDatasetLabel = "December 2025";
+        private readonly WfoReleaseService _releases;
         private readonly Entities _context;
         private readonly IWorldFloraOnlineService _worldFloraOnlineService;
-        private readonly IHttpClientFactory _httpClientFactory;
+        private readonly WfoSnapshotUpdater _snapshots;
         private readonly IServiceScopeFactory _scopeFactory;
         private readonly ILogger<SpecieController> _logger;
         private static readonly ConcurrentDictionary<string, WfoNomenclatureImportJobState> _wfoImportJobs = new(StringComparer.OrdinalIgnoreCase);
@@ -33,31 +30,27 @@ namespace UPlant.Controllers
         public SpecieController(
             Entities context,
             IWorldFloraOnlineService worldFloraOnlineService,
-            IHttpClientFactory httpClientFactory,
+            WfoSnapshotUpdater snapshots,
             IServiceScopeFactory scopeFactory,
-            ILogger<SpecieController> logger)
+            ILogger<SpecieController> logger, WfoReleaseService releases)
         {
             _context = context;
             _worldFloraOnlineService = worldFloraOnlineService;
-            _httpClientFactory = httpClientFactory;
+            _snapshots = snapshots;
             _scopeFactory = scopeFactory;
             _logger = logger;
+            _releases = releases;
         }
 
-        public IActionResult Index()
+        public async Task<IActionResult> Index(CancellationToken cancellationToken)
         {
-            var latestCachedSnapshot = TryLoadLatestCachedWfoSnapshotAsync(CancellationToken.None).GetAwaiter().GetResult();
-            var localDatasetLabel = latestCachedSnapshot == null
-                ? "nessun dataset locale"
-                : GetDatasetLabelFromFileName(latestCachedSnapshot.FileName);
-            ViewBag.WfoDatasetLabel = DefaultWfoDatasetLabel;
-            ViewBag.WfoDatasetIsLatest = latestCachedSnapshot != null && IsCurrentOfficialWfoDataset(latestCachedSnapshot.FileName);
-            ViewBag.WfoLocalDatasetLabel = localDatasetLabel;
-            ViewBag.WfoDatasetMessage = latestCachedSnapshot == null
-                ? "Dataset WFO ufficiale non ancora scaricato in cache."
-                : (IsCurrentOfficialWfoDataset(latestCachedSnapshot.FileName)
-                    ? $"Dataset WFO in cache allineato all'ultima versione ({DefaultWfoDatasetLabel})."
-                    : $"In cache hai un dataset WFO precedente. E' disponibile una versione piu aggiornata: {DefaultWfoDatasetLabel}. Riscarica.");
+            var release = await _releases.GetAsync(cancellationToken);
+            var snapshot = await TryLoadLatestCachedWfoSnapshotAsync(release, cancellationToken);
+            ViewBag.WfoDatasetVerified = release != null;
+            ViewBag.WfoDatasetIsLatest = release?.Matches(snapshot?.FileName) == true;
+            ViewBag.WfoDatasetMessage = snapshot?.Message ?? (release == null
+                ? "Versione WFO non verificabile su Zenodo. Nessun dataset locale."
+                : $"Nessun dataset locale. Su Zenodo è disponibile WFO {release.Label}.");
             return View();
         }
 
@@ -850,14 +843,13 @@ namespace UPlant.Controllers
             var alreadyWfoCount = validationStatusCounts.TryGetValue("WFO", out var wfoCount) ? wfoCount : 0;
             var aaSpeciesCount = validationStatusCounts.TryGetValue("A.A.", out var aaCount) ? aaCount : 0;
             var ndSpeciesCount = validationStatusCounts.TryGetValue("N.D.", out var ndCount) ? ndCount : 0;
-            var cachedAudit = await LoadWfoDatabaseAuditCacheAsync(cancellationToken);
+            var release = await _releases.GetAsync(cancellationToken);
+            var cachedAudit = await LoadWfoDatabaseAuditCacheAsync(release, cancellationToken);
             cachedAudit = await FilterWfoDatabaseAuditSnapshotAsync(_context, cachedAudit, cancellationToken);
 
             return View(new SpecieWfoDatabaseAuditViewModel
             {
-                OfficialDatasetLabel = string.IsNullOrWhiteSpace(cachedAudit?.OfficialDatasetLabel)
-                    ? DefaultWfoDatasetLabel
-                    : cachedAudit.OfficialDatasetLabel,
+                OfficialDatasetLabel = release?.Label ?? "(versione non verificata)",
                 TotalSpeciesCount = totalSpeciesCount,
                 AlreadyWfoCount = alreadyWfoCount,
                 AaSpeciesCount = aaSpeciesCount,
@@ -885,9 +877,10 @@ namespace UPlant.Controllers
             var totalPendingSpeciesCount = await CountPendingWfoAuditSpeciesAsync(_context, cancellationToken);
             var totalSpeciesCount = totalPendingSpeciesCount;
 
+            var release = await _releases.GetAsync(cancellationToken);
             if (!force)
             {
-                var cachedAudit = await LoadWfoDatabaseAuditCacheAsync(cancellationToken);
+                var cachedAudit = await LoadWfoDatabaseAuditCacheAsync(release, cancellationToken);
                 cachedAudit = await FilterWfoDatabaseAuditSnapshotAsync(_context, cachedAudit, cancellationToken);
                 if (cachedAudit != null &&
                     SnapshotMatchesAuditInput(cachedAudit, input) &&
@@ -907,7 +900,7 @@ namespace UPlant.Controllers
             CleanupCompletedWfoAuditJobs();
 
             var jobId = Guid.NewGuid().ToString("N");
-            var job = new WfoDatabaseAuditJobState(jobId, totalSpeciesCount, input);
+            var job = new WfoDatabaseAuditJobState(jobId, totalSpeciesCount, input, release);
             job.AddMessage($"Audit avviato su {totalSpeciesCount} specie.");
             _wfoAuditJobs[jobId] = job;
 
@@ -994,7 +987,6 @@ namespace UPlant.Controllers
         public async Task<IActionResult> ImportWfoNomenclature(SpecieWfoNomenclatureImportViewModel model, CancellationToken cancellationToken)
         {
             var viewModel = await BuildWfoNomenclatureImportViewModelAsync(model.ForceImport, cancellationToken);
-            viewModel.SourceUrl = model.SourceUrl;
             viewModel.ForceImport = model.ForceImport;
             viewModel.DownloadedFileToken = model.DownloadedFileToken;
             viewModel.DownloadedFileName = model.DownloadedFileName;
@@ -1180,7 +1172,6 @@ namespace UPlant.Controllers
             {
                 ModelState.AddModelError(string.Empty, $"Import interrotto: {ex.GetBaseException().Message}");
                 viewModel.Summary = new SpecieWfoNomenclatureImportSummary();
-                viewModel.SourceUrl = model.SourceUrl;
                 viewModel.DownloadedFileToken = model.DownloadedFileToken;
                 viewModel.DownloadedFileName = model.DownloadedFileName;
                 viewModel.DownloadedFileUrl = string.IsNullOrWhiteSpace(model.DownloadedFileToken)
@@ -1193,7 +1184,6 @@ namespace UPlant.Controllers
             viewModel.Summary.ImportedFamilies = importedFamilies;
             viewModel.Summary.ImportedGenera = importedGenera;
             viewModel.Summary.ImportedSpecies = importedSpecies;
-            viewModel.SourceUrl = model.SourceUrl;
             viewModel.ForceImport = model.ForceImport;
             viewModel.Summary.Messages.Add($"Import completato dal file '{model.DownloadedFileName}'.");
             viewModel.Summary.Messages.Add("Ho creato prima le famiglie, poi i generi collegati, poi le specie.");
@@ -1291,7 +1281,6 @@ namespace UPlant.Controllers
         public async Task<IActionResult> DownloadWfoNomenclatureSnapshot(SpecieWfoNomenclatureImportViewModel model, CancellationToken cancellationToken)
         {
             var viewModel = await BuildWfoNomenclatureImportViewModelAsync(model.ForceImport, cancellationToken);
-            viewModel.SourceUrl = SpecieScientificNameHelper.NormalizeSpacing(model.SourceUrl);
             viewModel.ForceImport = model.ForceImport;
 
             if (!viewModel.CanImport)
@@ -1300,76 +1289,34 @@ namespace UPlant.Controllers
                 return View(nameof(ImportWfoNomenclature), viewModel);
             }
 
-            if (string.IsNullOrWhiteSpace(viewModel.SourceUrl))
+            if (!viewModel.IsLatestDatasetAvailable)
             {
-                viewModel.SourceUrl = DefaultWfoDatasetDownloadUrl;
-            }
-
-            if (string.IsNullOrWhiteSpace(viewModel.SourceUrl))
-            {
-                ModelState.AddModelError(nameof(model.SourceUrl), "Non riesco a determinare la sorgente ufficiale WFO da scaricare.");
+                ModelState.AddModelError(string.Empty, "Versione WFO non verificabile su Zenodo. Riprova tra qualche minuto.");
                 return View(nameof(ImportWfoNomenclature), viewModel);
             }
 
-            if (!Uri.TryCreate(viewModel.SourceUrl, UriKind.Absolute, out var sourceUri))
+            if (viewModel.CachedSnapshotIsCurrent)
             {
-                ModelState.AddModelError(nameof(model.SourceUrl), "L'URL indicato non e valido.");
                 return View(nameof(ImportWfoNomenclature), viewModel);
             }
 
             try
             {
-                using var httpClient = _httpClientFactory.CreateClient();
-                httpClient.DefaultRequestHeaders.UserAgent.ParseAdd("UPlant/1.0 (+https://dev3.adm.unipi.it/UPlant)");
-                httpClient.DefaultRequestHeaders.Accept.ParseAdd("*/*");
-                httpClient.DefaultRequestHeaders.Referrer = new Uri(DefaultWfoDatasetPageUrl);
-
-                using var response = await httpClient.GetAsync(sourceUri, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
-                response.EnsureSuccessStatusCode();
-
-                var fileName = GetDownloadFileName(response, sourceUri);
-                var existingSnapshot = await TryLoadLatestCachedWfoSnapshotAsync(cancellationToken);
-                if (existingSnapshot != null &&
-                    existingSnapshot.SourceUrl.Equals(viewModel.SourceUrl, StringComparison.OrdinalIgnoreCase) &&
-                    existingSnapshot.FileName.Equals(fileName, StringComparison.OrdinalIgnoreCase) &&
-                    IsCurrentOfficialWfoDataset(existingSnapshot.FileName))
-                {
-                    viewModel.DownloadedFileToken = existingSnapshot.FileToken;
-                    viewModel.DownloadedFileName = existingSnapshot.FileName;
-                    viewModel.DownloadedFileUrl = existingSnapshot.FileUrl;
-                    viewModel.DownloadedFileMessage = "Ho trovato in cache l'ultimo dataset ufficiale gia scaricato: riuso quello senza riscaricarlo.";
-                    return View(nameof(ImportWfoNomenclature), viewModel);
-                }
-
-                var token = BuildCachedWfoSnapshotToken(fileName);
-                var storagePath = GetCachedWfoSnapshotPath(token);
-                Directory.CreateDirectory(Path.GetDirectoryName(storagePath)!);
-
-                await using (var sourceStream = await response.Content.ReadAsStreamAsync(cancellationToken))
-                await using (var targetStream = System.IO.File.Create(storagePath))
-                {
-                    await sourceStream.CopyToAsync(targetStream, cancellationToken);
-                }
-
-                await SaveWfoSnapshotMetadataAsync(new WfoSnapshotCacheInfo
-                {
-                    FileToken = token,
-                    FileName = fileName,
-                    SourceUrl = viewModel.SourceUrl,
-                    DownloadedAtUtc = DateTime.UtcNow
-                }, cancellationToken);
-
-                viewModel.DownloadedFileToken = token;
-                viewModel.DownloadedFileName = fileName;
-                viewModel.DownloadedFileUrl = Url.Action(nameof(PreviewWfoNomenclatureSnapshot), new { token }) ?? string.Empty;
-                viewModel.DownloadedFileMessage = $"File scaricato con successo e pronto per l'import. Versione: {DefaultWfoDatasetLabel} (ultima versione).";
-                viewModel.Summary.Messages.Add($"File scaricato con successo da {viewModel.SourceUrl}.");
+                var release = await _releases.GetAsync(cancellationToken);
+                if (release == null) throw new InvalidDataException("Versione WFO non verificabile.");
+                var snapshot = await _snapshots.EnsureCurrentAsync(release, cancellationToken);
+                viewModel.DownloadedFileToken = snapshot.FileToken;
+                viewModel.DownloadedFileName = snapshot.FileName;
+                viewModel.DownloadedFileUrl = Url.Action(nameof(PreviewWfoNomenclatureSnapshot), new { token = snapshot.FileToken }) ?? string.Empty;
+                viewModel.LocalDatasetLabel = viewModel.OfficialDatasetLabel = release.Label;
+                viewModel.CachedSnapshotIsCurrent = true;
+                viewModel.DownloadedFileMessage = $"Dataset WFO {release.Label} pronto per l'importazione.";
             }
-            catch (HttpRequestException ex)
+            catch (Exception ex) when (!cancellationToken.IsCancellationRequested &&
+                ex is HttpRequestException or IOException or InvalidDataException or OperationCanceledException or UnauthorizedAccessException)
             {
-                ModelState.AddModelError(
-                    string.Empty,
-                    $"Non sono riuscito a scaricare il dataset WFO ({(int?)ex.StatusCode} {ex.StatusCode}). Posso riprovare o usare una sorgente alternativa.");
+                _logger.LogWarning(ex, "Download manuale WFO non riuscito");
+                ModelState.AddModelError(string.Empty, "Download WFO non riuscito. La versione locale non è stata modificata.");
             }
 
             return View(nameof(ImportWfoNomenclature), viewModel);
@@ -1609,15 +1556,16 @@ namespace UPlant.Controllers
             var existingSpeciesCount = await _context.Specie.CountAsync(cancellationToken);
             var existingAccessioniCount = await _context.Accessioni.CountAsync(cancellationToken);
             var interruptedImport = await TryLoadInterruptedWfoImportAsync(cancellationToken);
+            var release = await _releases.GetAsync(cancellationToken);
             var latestDownloadedSnapshot = interruptedImport == null
-                ? await TryLoadLatestCachedWfoSnapshotAsync(cancellationToken)
+                ? await TryLoadLatestCachedWfoSnapshotAsync(release, cancellationToken)
                 : null;
             var canStartFreshImport = existingFamiliesCount == 0 && existingGeneraCount == 0 && existingSpeciesCount == 0;
             var canImport = canStartFreshImport || interruptedImport != null || forceImport;
 
             return new SpecieWfoNomenclatureImportViewModel
             {
-                SourceUrl = DefaultWfoDatasetDownloadUrl,
+                SourceUrl = release?.DownloadUrl ?? string.Empty,
                 ForceImport = forceImport,
                 DownloadedFileToken = interruptedImport?.FileToken ?? latestDownloadedSnapshot?.FileToken ?? string.Empty,
                 DownloadedFileName = interruptedImport?.FileName ?? latestDownloadedSnapshot?.FileName ?? string.Empty,
@@ -1625,9 +1573,9 @@ namespace UPlant.Controllers
                 DownloadedFileMessage = interruptedImport != null
                     ? "Ho rilevato un file con checkpoint valido: puoi riprendere l'import."
                     : latestDownloadedSnapshot?.Message ?? string.Empty,
-                OfficialDatasetLabel = DefaultWfoDatasetLabel,
-                IsLatestDatasetAvailable = true,
-                CachedSnapshotIsCurrent = latestDownloadedSnapshot != null && IsCurrentOfficialWfoDataset(latestDownloadedSnapshot.FileName),
+                OfficialDatasetLabel = release?.Label ?? "(versione non verificata)",
+                IsLatestDatasetAvailable = release != null,
+                CachedSnapshotIsCurrent = release?.Matches(latestDownloadedSnapshot?.FileName) == true,
                 LocalDatasetLabel = latestDownloadedSnapshot == null ? "nessun dataset locale" : GetDatasetLabelFromFileName(latestDownloadedSnapshot.FileName),
                 ExistingFamiliesCount = existingFamiliesCount,
                 ExistingGeneraCount = existingGeneraCount,
@@ -2858,31 +2806,10 @@ namespace UPlant.Controllers
             return string.Empty;
         }
 
-        private static string GetDownloadFileName(HttpResponseMessage response, Uri sourceUri)
-        {
-            var fileName = response.Content.Headers.ContentDisposition?.FileNameStar
-                ?? response.Content.Headers.ContentDisposition?.FileName
-                ?? sourceUri.Segments.LastOrDefault()
-                ?? "wfo_snapshot.csv";
-
-            fileName = fileName.Trim('"');
-            if (string.IsNullOrWhiteSpace(Path.GetExtension(fileName)))
-            {
-                fileName += ".csv";
-            }
-
-            return fileName;
-        }
-
-        private static string BuildCachedWfoSnapshotToken(string fileName)
-        {
-            return $"{Guid.NewGuid():N}{Path.GetExtension(fileName)}";
-        }
-
         private static string GetCachedWfoSnapshotPath(string token)
         {
             var safeToken = Path.GetFileName(token);
-            return Path.Combine(Path.GetTempPath(), "UPlant", "WfoNomenclatureImports", safeToken);
+            return Path.Combine(WfoSnapshotUpdater.CacheDirectory, safeToken);
         }
 
         private static string GetCachedWfoCheckpointPath(string token)
@@ -2975,41 +2902,20 @@ namespace UPlant.Controllers
             return null;
         }
 
-        private async Task<WfoSnapshotCacheInfo> TryLoadLatestCachedWfoSnapshotAsync(CancellationToken cancellationToken)
+        private async Task<WfoSnapshotCacheInfo> TryLoadLatestCachedWfoSnapshotAsync(WfoRelease release, CancellationToken cancellationToken)
         {
-            var importDirectory = Path.Combine(Path.GetTempPath(), "UPlant", "WfoNomenclatureImports");
-            if (!Directory.Exists(importDirectory))
+            var importDirectory = WfoSnapshotUpdater.CacheDirectory;
+            if (!Directory.Exists(importDirectory)) return null;
+            var metadata = await _snapshots.LatestAsync(cancellationToken);
+            if (metadata != null)
             {
-                return null;
-            }
-
-            var metadataFiles = Directory
-                .EnumerateFiles(importDirectory, "*.snapshot.json", SearchOption.TopDirectoryOnly)
-                .Select(path => new FileInfo(path))
-                .OrderByDescending(file => file.LastWriteTimeUtc)
-                .ToList();
-
-            foreach (var metadataFile in metadataFiles)
-            {
-                cancellationToken.ThrowIfCancellationRequested();
-
-                await using var metadataStream = System.IO.File.OpenRead(metadataFile.FullName);
-                var metadata = await JsonSerializer.DeserializeAsync<WfoSnapshotCacheInfo>(metadataStream, cancellationToken: cancellationToken);
-                if (metadata == null || string.IsNullOrWhiteSpace(metadata.FileToken))
-                {
-                    continue;
-                }
-
-                var cachedFilePath = GetCachedWfoSnapshotPath(metadata.FileToken);
-                if (!System.IO.File.Exists(cachedFilePath))
-                {
-                    continue;
-                }
-
                 metadata.FileUrl = Url.Action(nameof(PreviewWfoNomenclatureSnapshot), new { token = metadata.FileToken }) ?? string.Empty;
-                metadata.Message = IsCurrentOfficialWfoDataset(metadata.FileName)
-                    ? $"Ho trovato un dataset WFO gia scaricato e allineato all'ultima versione ({DefaultWfoDatasetLabel})."
-                    : $"Ho trovato un dataset WFO gia scaricato, ma l'ultima versione ufficiale disponibile e {DefaultWfoDatasetLabel}: ti conviene riscaricare.";
+                var local = GetDatasetLabelFromFileName(metadata.FileName);
+                metadata.Message = release == null
+                    ? $"WFO locale: {local}. Versione non verificabile su Zenodo."
+                    : release.Matches(metadata.FileName)
+                        ? $"Dataset WFO aggiornato ({release.Label})."
+                        : $"WFO locale: {local}. Versione disponibile su Zenodo: {release.Label}.";
                 return metadata;
             }
 
@@ -3027,19 +2933,13 @@ namespace UPlant.Controllers
             return new WfoSnapshotCacheInfo
             {
                 FileToken = fallbackZip.Name,
-                FileName = DefaultWfoDatasetFileName,
+                FileName = string.Empty,
                 FileUrl = Url.Action(nameof(PreviewWfoNomenclatureSnapshot), new { token = fallbackZip.Name }) ?? string.Empty,
-                SourceUrl = DefaultWfoDatasetDownloadUrl,
+                SourceUrl = string.Empty,
                 DownloadedAtUtc = fallbackZip.LastWriteTimeUtc,
-                Message = IsCurrentOfficialWfoDataset(DefaultWfoDatasetFileName)
-                    ? "Ho trovato l'ultimo zip WFO gia scaricato in cache."
-                    : $"Ho trovato uno zip WFO in cache, ma l'ultima versione ufficiale disponibile e {DefaultWfoDatasetLabel}: ti conviene riscaricare."
+                Message = release == null ? "ZIP locale non identificato. Versione non verificabile su Zenodo."
+                    : $"ZIP locale non identificato. Versione disponibile su Zenodo: {release.Label}."
             };
-        }
-
-        private static bool IsCurrentOfficialWfoDataset(string fileName)
-        {
-            return string.Equals(Path.GetFileName(fileName), DefaultWfoDatasetFileName, StringComparison.OrdinalIgnoreCase);
         }
 
         private static string GetDatasetLabelFromFileName(string fileName)
@@ -3061,20 +2961,6 @@ namespace UPlant.Controllers
             }
 
             return normalized;
-        }
-
-        private static string GetCachedWfoSnapshotMetadataPath(string token)
-        {
-            var safeToken = Path.GetFileNameWithoutExtension(Path.GetFileName(token));
-            return Path.Combine(Path.GetTempPath(), "UPlant", "WfoNomenclatureImports", $"{safeToken}.snapshot.json");
-        }
-
-        private static async Task SaveWfoSnapshotMetadataAsync(WfoSnapshotCacheInfo metadata, CancellationToken cancellationToken)
-        {
-            var metadataPath = GetCachedWfoSnapshotMetadataPath(metadata.FileToken);
-            Directory.CreateDirectory(Path.GetDirectoryName(metadataPath)!);
-            await using var stream = System.IO.File.Create(metadataPath);
-            await JsonSerializer.SerializeAsync(stream, metadata, cancellationToken: cancellationToken);
         }
 
         private static string GetWfoAuditCachePath()
@@ -3107,7 +2993,7 @@ namespace UPlant.Controllers
             await JsonSerializer.SerializeAsync(stream, snapshot, cancellationToken: cancellationToken);
         }
 
-        private static async Task<WfoDatabaseAuditJobSnapshot> LoadWfoDatabaseAuditCacheAsync(CancellationToken cancellationToken)
+        private static async Task<WfoDatabaseAuditJobSnapshot> LoadWfoDatabaseAuditCacheAsync(WfoRelease release, CancellationToken cancellationToken)
         {
             var cachePath = GetWfoAuditCachePath();
             if (!System.IO.File.Exists(cachePath))
@@ -3117,7 +3003,7 @@ namespace UPlant.Controllers
 
             await using var stream = System.IO.File.OpenRead(cachePath);
             var snapshot = await JsonSerializer.DeserializeAsync<WfoDatabaseAuditJobSnapshot>(stream, cancellationToken: cancellationToken);
-            if (!IsAuditSnapshotCompatibleWithCurrentOfficialDataset(snapshot))
+            if (release?.Matches(snapshot?.OfficialDatasetFileName) != true)
             {
                 return null;
             }
@@ -3125,23 +3011,6 @@ namespace UPlant.Controllers
             return snapshot;
         }
 
-        private static bool IsAuditSnapshotCompatibleWithCurrentOfficialDataset(WfoDatabaseAuditJobSnapshot snapshot)
-        {
-            if (snapshot == null)
-            {
-                return false;
-            }
-
-            var snapshotFileName = Path.GetFileName(snapshot.OfficialDatasetFileName ?? string.Empty);
-            var currentFileName = Path.GetFileName(DefaultWfoDatasetFileName);
-            if (string.IsNullOrWhiteSpace(snapshotFileName) ||
-                !string.Equals(snapshotFileName, currentFileName, StringComparison.OrdinalIgnoreCase))
-            {
-                return false;
-            }
-
-            return true;
-        }
 
         private static async Task<WfoDatabaseAuditJobSnapshot> FilterWfoDatabaseAuditSnapshotAsync(
             Entities context,
@@ -4154,16 +4023,6 @@ namespace UPlant.Controllers
             public DateTime UpdatedAtUtc { get; set; }
         }
 
-        private sealed class WfoSnapshotCacheInfo
-        {
-            public string FileToken { get; set; } = string.Empty;
-            public string FileName { get; set; } = string.Empty;
-            public string FileUrl { get; set; } = string.Empty;
-            public string SourceUrl { get; set; } = string.Empty;
-            public string Message { get; set; } = string.Empty;
-            public DateTime DownloadedAtUtc { get; set; }
-        }
-
         private sealed class WfoDatabaseAuditSourceRow
         {
             public Guid Id { get; set; }
@@ -4203,8 +4062,11 @@ namespace UPlant.Controllers
             private readonly List<WfoDatabaseAuditItem> _unplaced = new();
             private readonly List<WfoDatabaseAuditItem> _noMatch = new();
 
-            public WfoDatabaseAuditJobState(string jobId, int totalSpecies, StartWfoDatabaseAuditInput options)
+            private readonly WfoRelease _release;
+
+            public WfoDatabaseAuditJobState(string jobId, int totalSpecies, StartWfoDatabaseAuditInput options, WfoRelease release)
             {
+                _release = release;
                 JobId = jobId;
                 TotalSpecies = totalSpecies;
                 Options = new StartWfoDatabaseAuditInput
@@ -4362,8 +4224,8 @@ namespace UPlant.Controllers
                     return new WfoDatabaseAuditJobSnapshot
                     {
                         JobId = JobId,
-                        OfficialDatasetFileName = DefaultWfoDatasetFileName,
-                        OfficialDatasetLabel = DefaultWfoDatasetLabel,
+                        OfficialDatasetFileName = _release?.FileName ?? string.Empty,
+                        OfficialDatasetLabel = _release?.Label ?? "(versione non verificata)",
                         TotalSpecies = TotalSpecies,
                         CheckedSpecies = CheckedSpecies,
                         TargetResults = Math.Max(1, Options.MaxSpeciesToProcess),

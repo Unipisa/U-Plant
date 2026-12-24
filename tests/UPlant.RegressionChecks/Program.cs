@@ -37,6 +37,60 @@ void Check(bool condition, string name)
     passed++;
 }
 
+var zenodo = new ZenodoStub();
+var releaseClock = new ReleaseClock();
+var releases = new WfoReleaseService(zenodo, releaseClock, NullLogger<WfoReleaseService>.Instance);
+var concurrent = await Task.WhenAll(Enumerable.Range(0, 5).Select(_ => releases.GetAsync(default)));
+Check(zenodo.Calls == 1 && concurrent.All(r => r.Matches("wfo_plantlist_2026-06.zip")),
+    "Parallel WFO checks share one Zenodo lookup and ignore other ZIP formats");
+releaseClock.Now = releaseClock.Now.AddHours(24).AddSeconds(-1);
+zenodo.Version = "2026-12";
+Check((await releases.GetAsync(default)).Label == "June 2026" && zenodo.Calls == 1,
+    "WFO release is cached for 24 hours");
+releaseClock.Now = releaseClock.Now.AddSeconds(1);
+var updated = await releases.GetAsync(default);
+Check(zenodo.Calls == 2 && updated.DownloadUrl == "https://zenodo.org/records/123/files/wfo_plantlist_2026-12.zip?download=1"
+    && !updated.Matches(concurrent[0].FileName) && !updated.Matches(""),
+    "WFO refreshes the archive at absolute expiry and rejects unidentified snapshots");
+releaseClock.Now = releaseClock.Now.AddDays(1);
+zenodo.Version = "2026-13";
+Check(await releases.GetAsync(default) == null, "Malformed Zenodo data cannot mark a local ZIP current");
+zenodo.Version = null;
+releaseClock.Now = releaseClock.Now.AddMinutes(5);
+Check(await releases.GetAsync(default) == null && await releases.GetAsync(default) == null && zenodo.Calls == 4,
+    "Zenodo downtime is handled without repeated immediate requests");
+releaseClock.Now = releaseClock.Now.AddMinutes(5);
+zenodo.Version = "2027-06";
+Check((await releases.GetAsync(default)).Label == "June 2027", "Zenodo recovers after the retry interval");
+
+var zipFolder = Directory.CreateTempSubdirectory("UPlant-WfoTest-");
+try
+{
+    using var updater = new WfoSnapshotUpdater(releases, zenodo, NullLogger<WfoSnapshotUpdater>.Instance, zipFolder.FullName);
+    var first = await Task.WhenAll(Enumerable.Range(0, 3).Select(_ => updater.EnsureCurrentAsync(updated, default)));
+    Check(zenodo.Downloads == 1 && first.All(x => x.FileToken == first[0].FileToken),
+        "Simultaneous WFO downloads share the same verified ZIP");
+    var next = await releases.GetAsync(default);
+    zenodo.Incomplete = true;
+    try
+    {
+        await updater.EnsureCurrentAsync(next, default);
+        throw new InvalidOperationException("Incomplete WFO ZIP was accepted");
+    }
+    catch (InvalidDataException) { }
+    Check((await updater.LatestAsync(default)).FileToken == first[0].FileToken &&
+        !zipFolder.EnumerateFiles("*.part").Any(), "Incomplete WFO update preserves the previous snapshot");
+    zenodo.Incomplete = false;
+    var latest = await updater.EnsureCurrentAsync(next, default);
+    Check(latest.FileName == next.FileName && File.Exists(Path.Combine(zipFolder.FullName, first[0].FileToken)),
+        "New WFO release keeps the old archive available for interrupted imports");
+}
+finally
+{
+    foreach (var file in zipFolder.GetFiles()) file.Delete();
+    zipFolder.Delete();
+}
+
 using (var riskContext = new Entities(new DbContextOptionsBuilder<Entities>()
     .UseSqlServer("Server=localhost;Database=QueryTranslationOnly").Options))
 {
@@ -460,7 +514,7 @@ using (var fixture = new Fixture())
 {
     ((QuerySet<Users>)fixture.Db.Users).Rows.Clear();
     var controller = fixture.Attach(new SpecieController(fixture.Db, null, null, null,
-        NullLogger<SpecieController>.Instance));
+        NullLogger<SpecieController>.Instance, null));
     var result = await controller.ApplyWfoDecision(new ApplyWfoDecisionInput
     {
         SpecieId = Fixture.SpeciesId,
@@ -830,6 +884,52 @@ sealed class Fixture : IDisposable
             "IT", "99", "999", "locality", true, "", "habitat", Guid.NewGuid(), 1,
             Guid.NewGuid(), Guid.NewGuid(), "note", "", "", "", "", "IPEN");
     public void Dispose() { Db.Dispose(); services.Dispose(); }
+}
+
+sealed class ReleaseClock : TimeProvider
+{
+    public DateTimeOffset Now { get; set; } = DateTimeOffset.UnixEpoch;
+    public override DateTimeOffset GetUtcNow() => Now;
+}
+
+sealed class ZenodoStub : HttpMessageHandler, IHttpClientFactory
+{
+    public int Downloads { get; private set; }
+    public bool Incomplete { get; set; }
+    public int Calls { get; private set; }
+    public string Version { get; set; } = "2026-06";
+    public HttpClient CreateClient(string name) => new(this, disposeHandler: false);
+
+    protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken token)
+    {
+        if (request.RequestUri.AbsolutePath.EndsWith(".zip"))
+        {
+            Downloads++;
+            await Task.Yield();
+            using var buffer = new MemoryStream();
+            using (var zip = new System.IO.Compression.ZipArchive(buffer, System.IO.Compression.ZipArchiveMode.Create, true))
+            {
+                foreach (var name in Incomplete ? new[] { "Name.tsv" } : new[] { "Name.tsv", "Taxon.tsv" })
+                {
+                    using var entry = zip.CreateEntry("data/" + name).Open();
+                    entry.WriteByte(65);
+                }
+            }
+            return new HttpResponseMessage { Content = new ByteArrayContent(buffer.ToArray()) };
+        }
+        Calls++;
+        await Task.Yield();
+        if (Version == null) throw new HttpRequestException("Offline");
+        request.RequestUri = new Uri("https://zenodo.org/records/123");
+        return new HttpResponseMessage
+        {
+            RequestMessage = request,
+            Content = new StringContent($"""
+                <a href="/records/123/files/plant_list_{Version}.json.zip">JSON</a>
+                <a href="/records/123/files/wfo_plantlist_{Version}.zip?download=1">Download</a>
+                """)
+        };
+    }
 }
 
 sealed class MemoryTempData : ITempDataProvider

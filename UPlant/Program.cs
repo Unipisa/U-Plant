@@ -72,6 +72,12 @@ builder.Services.AddAuthorization(options => options.AddPolicy(DeveloperAccount.
 
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddHttpClient<IWorldFloraOnlineService, WorldFloraOnlineService>();
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddSingleton<WfoReleaseService>();
+builder.Services.AddSingleton(sp => new WfoSnapshotUpdater(
+    sp.GetRequiredService<WfoReleaseService>(), sp.GetRequiredService<IHttpClientFactory>(),
+    sp.GetRequiredService<ILogger<WfoSnapshotUpdater>>(), WfoSnapshotUpdater.CacheDirectory));
+builder.Services.AddHostedService(sp => sp.GetRequiredService<WfoSnapshotUpdater>());
 
 
 //builder.Services.AddControllersWithViews();
