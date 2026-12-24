@@ -164,7 +164,7 @@
                                 </td>
                                 <td>@Html.DisplayFor(modelItem => item.progressivo)</td>
                                 <td>@Html.DisplayFor(modelItem => item.vecchioprogressivo)</td>
-                                <td>@Html.DisplayFor(modelItem => item.nome_scientifico)</td>
+                                <td>@Html.DisplayFor(modelItem => item.nome_scientifico) <partial name="_SpeciesRisk" model="item.Risk" /></td>
                                 @if (currentCulture == "en-US")
                                 {
                                     <td>@Html.DisplayFor(modelItem => item.settore_en)</td>

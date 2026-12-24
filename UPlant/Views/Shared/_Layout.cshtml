@@ -14,6 +14,10 @@
     @RenderSection("Styles", required: false)
     <link rel="stylesheet" href="~/css/site.min.css">
     @RenderSection("CustomStyles", required: false)
+    <style>
+        .species-risk { cursor: help; }
+        .species-risk-tooltip { position: absolute; z-index: 1080; white-space: pre-line; max-width: min(22rem, 95vw); pointer-events: none; }
+    </style>
     @*<link rel="stylesheet" href="/css/customusite.min.css">*@
 </head>
 <body class="hold-transition sidebar-mini" style=" padding-top:0px">
@@ -46,6 +50,11 @@
     @RenderSection("CustomSCripts", required: false)
     <script>
         jQuery(document).ready(function () {
+            jQuery.ui.tooltip({
+                items: '.species-risk[title]',
+                classes: { 'ui-tooltip': 'species-risk-tooltip bg-white text-dark shadow rounded p-2' },
+                position: { my: 'left bottom-8', at: 'left top', collision: 'flipfit' }
+            }, document.body);
             jQuery('a[href="' + this.location.pathname + '"]').parents('li,ul').addClass('active');
             jQuery('ul.nav-sidebar li.nav-item a[href="' + this.location.pathname + '"]').addClass('active');
             

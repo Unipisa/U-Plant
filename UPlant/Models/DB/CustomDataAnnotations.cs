@@ -15,6 +15,7 @@ namespace UPlant.Models.DB
     }
     public partial class RisultatoRicercaInd
     {
+        public SpeciesRiskInfo Risk { get; set; }
         public Guid id { get; set; }
         public Guid AccessionId { get; set; }
         public string progressivo { get; set; }
@@ -47,6 +48,7 @@ namespace UPlant.Models.DB
     }
     public partial class RisultatoRicercaAcc
     {
+        public SpeciesRiskInfo Risk { get; set; }
         public Guid id { get; set; }
         public string progressivo { get; set; }
         public string vecchioprogressivo { get; set; }

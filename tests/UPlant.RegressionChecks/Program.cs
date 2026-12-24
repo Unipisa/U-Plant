@@ -37,6 +37,38 @@ void Check(bool condition, string name)
     passed++;
 }
 
+using (var riskContext = new Entities(new DbContextOptionsBuilder<Entities>()
+    .UseSqlServer("Server=localhost;Database=QueryTranslationOnly").Options))
+{
+    var risks = riskContext.Specie.RiskDetails();
+    var sql = riskContext.Individui.Select(i => SpeciesRiskInfo.Tooltip(
+        risks.FirstOrDefault(r => r.Id == i.accessioneNavigation.specie), "{0} {1} {2}")).ToQueryString();
+    Check(sql.Contains("[Alert]") && sql.Contains("[Iucn]") && sql.Contains("[Cites]"),
+        "Species alerts translate to SQL Server through the individual accession");
+}
+
+var alertInfo = new[] { new Specie {
+    iucn_globaleNavigation = new Iucn { codice = "EN", Alert = true },
+    citesNavigation = new Cites { codice = "All. II" }
+} }.AsQueryable().RiskDetails().Single();
+Check(SpeciesRiskInfo.Tooltip(alertInfo, "{0}\n{1}\n{2}") == "EN\n—\nAll. II",
+    "Risk tooltip includes unflagged codes and marks missing categories");
+Check(SpeciesRiskInfo.Tooltip(null, "{0}") == null, "No risk tooltip without an alert");
+
+for (int flags = 0; flags < 8; flags++)
+{
+    var species = new Specie
+    {
+        id = Guid.NewGuid(),
+        iucn_globaleNavigation = new Iucn { Alert = (flags & 1) != 0 },
+        iucn_italiaNavigation = new Iucn { Alert = (flags & 2) != 0 },
+        citesNavigation = new Cites { Alert = (flags & 4) != 0 }
+    };
+    var ids = new[] { species, new Specie() }.AsQueryable().RiskDetails().Select(r => r.Id).ToArray();
+    Check(flags == 0 ? ids.Length == 0 : ids.SequenceEqual(new[] { species.id }),
+        $"Species alert respects global, Italian and CITES flags ({flags})");
+}
+
 Check(new AppSettings().LabelPrinting.ShowDialog, "Label printing defaults to a popup");
 Check(!new AppSettings().LabelPrinting.BluetoothOnWindows, "Windows Bluetooth printing is opt-in");
 Check(new AppSettings().LabelPrinting.BluetoothIndividualTapeMm == 24, "Individual labels keep 24 mm until narrow tape is configured");

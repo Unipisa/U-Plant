@@ -38,7 +38,7 @@
 
                             <span class="font-weight-light">@Html.DisplayFor(model => model.vecchioprogressivo)</span>
                         }
-                        <span class="font-weight-light"> - </span>@language.Getkey("Global_Species"): <span class="font-weight-light">@Html.DisplayFor(model => model.accessioneNavigation.specieNavigation.nome_scientifico)</span>
+                        <span class="font-weight-light"> - </span>@language.Getkey("Global_Species"): <span class="font-weight-light">@Html.DisplayFor(model => model.accessioneNavigation.specieNavigation.nome_scientifico) <partial name="_SpeciesRisk" model="@(ViewData["Risk"] as UPlant.Models.DB.SpeciesRiskInfo)" /></span>
                 </h3>
                 
         </div>

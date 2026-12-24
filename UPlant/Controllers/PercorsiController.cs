@@ -100,6 +100,9 @@ namespace U_Plant.Controllers
                 .FirstOrDefaultAsync(m => m.id == id);
             //Percorsi percorsi = _context.Percorsi.Find(id);
             ViewBag.idpercorso = percorsi.id;
+            var species = percorsi.IndividuiPercorso.Select(p => p.individuoNavigation.accessioneNavigation.specie).Distinct().ToArray();
+            ViewData["Risks"] = await _context.Specie.RiskDetails()
+                .Where(r => species.Contains(r.Id)).ToDictionaryAsync(r => r.Id);
 
             // 
             ViewBag.list = percorsi.IndividuiPercorso.OrderBy(x => x.individuoNavigation.accessioneNavigation.specieNavigation.nome_scientifico).ToList();
@@ -383,6 +386,8 @@ namespace U_Plant.Controllers
         public JsonResult Ricerca(string idpercorso, string nome_scientifico)
         {
 
+            var risks = _context.Specie.RiskDetails();
+            var format = _languageService.Getkey("Species_Risk_Tooltip").Value;
             return Json(_context.Individui.Include(x => x.accessioneNavigation).ThenInclude(x => x.specieNavigation).Where(x => x.accessioneNavigation.specieNavigation.nome_scientifico.ToLower().Contains(nome_scientifico.ToLower())).Select(x => new
             {
                 idindividuo = x.id,
@@ -392,6 +397,7 @@ namespace U_Plant.Controllers
                 settore = x.settoreNavigation.settore,
                 collezione = x.collezioneNavigation.collezione,
                 cartellino = x.cartellinoNavigation.descrizione,
+                riskTooltip = SpeciesRiskInfo.Tooltip(risks.FirstOrDefault(r => r.Id == x.accessioneNavigation.specie), format),
                 immagini = x.ImmaginiIndividuo.Count,
                 immaginiVisibili = x.ImmaginiIndividuo.Count(img => img.visibile),
                 idpercorso = idpercorso

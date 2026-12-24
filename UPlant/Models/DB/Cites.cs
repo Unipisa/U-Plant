@@ -11,6 +11,8 @@ public partial class Cites
 
     public string descrizione { get; set; }
 
+    public bool Alert { get; set; }
+
     public int ordinamento { get; set; }
 
     public virtual ICollection<Specie> Specie { get; set; } = new List<Specie>();

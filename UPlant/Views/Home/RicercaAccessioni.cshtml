@@ -215,7 +215,7 @@
                                     </td>
                                     <td>@Html.DisplayFor(modelItem => item.progressivo)</td>
                                     <td>@Html.DisplayFor(modelItem => item.vecchioprogressivo)</td>
-                                    <td>@Html.DisplayFor(modelItem => item.nome_scientifico)</td>
+                                    <td>@Html.DisplayFor(modelItem => item.nome_scientifico) <partial name="_SpeciesRisk" model="item.Risk" /></td>
                                     <td>@Html.DisplayFor(modelItem => item.famiglia)</td>
                                     <td>@Html.DisplayFor(modelItem => item.genere)</td>
                                     <td>@Html.LocalizedDate(item.dataacquisizione)</td>
