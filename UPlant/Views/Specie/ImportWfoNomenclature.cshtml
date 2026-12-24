@@ -59,7 +59,7 @@
                 <div class="h5 mb-1"><strong>Sorgente automatica:</strong> dataset ufficiale WFO Plant List su Zenodo.</div>
                 <div class="mb-1" style="font-size:1.05rem;">
                     Record:
-                    <a href="https://zenodo.org/records/18007552" target="_blank" rel="noopener noreferrer">World Flora Online Plant List @Model.OfficialDatasetLabel</a>
+                    <a href="@UPlant.Services.WfoRelease.LatestPage" target="_blank" rel="noopener noreferrer">World Flora Online Plant List @Model.OfficialDatasetLabel</a>
                     @if (Model.IsLatestDatasetAvailable)
                     {
                         if (Model.CachedSnapshotIsCurrent)
@@ -74,13 +74,17 @@
                 </div>
                 <div class="small @(Model.CachedSnapshotIsCurrent ? "text-success" : "text-warning")">
                     <strong>Versione locale:</strong> @Model.LocalDatasetLabel
-                    @if (!Model.CachedSnapshotIsCurrent && !string.IsNullOrWhiteSpace(Model.DownloadedFileToken))
+                    @if (!Model.IsLatestDatasetAvailable)
+                    {
+                        <span> — Zenodo non disponibile. Riprova tra qualche minuto.</span>
+                    }
+                    else if (!Model.CachedSnapshotIsCurrent && !string.IsNullOrWhiteSpace(Model.DownloadedFileToken))
                     {
                         <span> - disponibile una versione piu aggiornata, riscarica.</span>
                     }
                 </div>
                 <div class="small text-muted">
-                    Se Zenodo rifiuta il download automatico, il sistema te lo segnala senza interrompere la pagina.
+                    UPlant aggiorna lo ZIP in background ogni 24 ore. L'importazione nel database resta manuale.
                 </div>
                 <div class="small text-muted">
                     Fallback documentazione: <a href="https://list.worldfloraonline.org/index.php" target="_blank" rel="noopener noreferrer">WFO Plant List API</a> |
@@ -96,7 +100,7 @@
                     <input asp-for="SourceUrl" type="hidden" />
                     <input asp-for="ForceImport" type="hidden" />
                     <div class="form-group">
-                        <button type="submit" class="btn btn-primary">Scarica ultimo dataset ufficiale WFO</button>
+                        <button type="submit" class="btn btn-primary" disabled="@(!Model.IsLatestDatasetAvailable)">Scarica ultimo dataset ufficiale WFO</button>
                         <a asp-action="Index" class="btn btn-info">Indietro</a>
                     </div>
                 </form>
