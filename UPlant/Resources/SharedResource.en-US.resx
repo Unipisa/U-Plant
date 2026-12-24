@@ -444,6 +444,12 @@
   <data name="Global_Last_Modified_Date" xml:space="preserve">
     <value>Last Modified Date</value>
   </data>
+  <data name="Percorsi_Visible_Total" xml:space="preserve">
+    <value>Visible / total images</value>
+  </data>
+  <data name="Percorsi_Image_Count" xml:space="preserve">
+    <value>Visible images: {0} of {1}</value>
+  </data>
   <data name="Global_Number_Of_Images" xml:space="preserve">
     <value>Number of Images</value>
   </data>
