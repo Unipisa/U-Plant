@@ -193,7 +193,9 @@
 
                                         <td>@item.individuoNavigation.progressivo</td>
                                         <td>@item.individuoNavigation.vecchioprogressivo</td>
-                                        <td>@item.individuoNavigation.accessioneNavigation.specieNavigation.nome_scientifico</td>
+                                        <td>@item.individuoNavigation.accessioneNavigation.specieNavigation.nome_scientifico
+                                            <partial name="_SpeciesRisk" model="@((ViewData["Risks"] as Dictionary<Guid, UPlant.Models.DB.SpeciesRiskInfo>)?.GetValueOrDefault(item.individuoNavigation.accessioneNavigation.specie))" />
+                                        </td>
 
                                         @{
                                             if (language.GetCurrentCulture() == "en-US")
@@ -321,6 +323,8 @@
     </style>
 }
 
+<template id="species-risk-icon"><partial name="_SpeciesRisk" model="@(new UPlant.Models.DB.SpeciesRiskInfo())" /></template>
+
 @section Scripts {
     <script src="~/js/datatables.min.js"></script>
 }
@@ -421,6 +425,13 @@
                         var sector = "@language.Getkey("Global_Sector")";
                         var coll = "@language.Getkey("Global_Collection")";
                         var lab = "@language.Getkey("Global_Label")";
+                        function riskIcon(tooltip) {
+                            if (!tooltip) return '';
+                            const icon = document.getElementById("species-risk-icon").content.firstElementChild.cloneNode(true);
+                            icon.title = tooltip;
+                            icon.setAttribute('aria-label', @Json.Serialize(language.Getkey("Species_Risk").Value) + ' — ' + tooltip);
+                            return icon.outerHTML;
+                        }
                         var imgs = "@imageHeader";
                         var imageTooltip = "@imageTooltip";
                         var add = "@language.Getkey("Global_Add")";
@@ -456,7 +467,7 @@
 
                             s += '<td>' + (data[i].progressivo ?? '') + '</td>';
                             s += '<td>' + (data[i].vecchioprogressivo ?? '') + '</td>';
-                            s += '<td>' + (data[i].nomescientifico ?? '') + '</td>';
+                            s += '<td>' + (data[i].nomescientifico ?? '') + riskIcon(data[i].riskTooltip) + '</td>';
                             s += '<td>' + (data[i].settore ?? '') + '</td>';
                             s += '<td>' + (data[i].collezione ?? '') + '</td>';
                             s += '<td>' + (data[i].cartellino ?? '') + '</td>';

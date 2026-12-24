@@ -73,6 +73,7 @@
                                             </td>
                                             <td>
                                                 @Html.DisplayFor(modelItem => item.accessioneNavigation.specieNavigation.nome_scientifico)
+                                                <partial name="_SpeciesRisk" model="@((ViewData["Risks"] as Dictionary<Guid, UPlant.Models.DB.SpeciesRiskInfo>)?.GetValueOrDefault(item.accessioneNavigation.specie))" />
                                             </td>
                                             <td>
                                                 @Html.DisplayFor(modelItem => item.settoreNavigation.settore)

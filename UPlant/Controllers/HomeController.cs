@@ -325,14 +325,17 @@ namespace UPlant.Controllers
                 ViewBag.listacondizioni = new SelectList(_context.Condizioni.OrderBy(a => a.condizione), "id", "condizione").ToList();
                 ViewBag.listacartellini = new SelectList(_context.Cartellini.OrderBy(a => a.descrizione), "id", "descrizione").ToList();
             }
+            var risks = _context.Specie.RiskDetails();
             var coordinateById = _context.Individui
                 .Where(i => listaind.Select(x => x.id).Contains(i.id))
-                .Select(i => new { i.id, i.accessione, i.latitudine, i.longitudine })
+                .Select(i => new { i.id, i.accessione, i.latitudine, i.longitudine,
+                    Risk = risks.FirstOrDefault(r => r.Id == i.accessioneNavigation.specie) })
                 .ToDictionary(x => x.id);
 
             IEnumerable<RisultatoRicercaInd> listarisultatoricerca = listaind.Select(r => new RisultatoRicercaInd
             {
                 id = r.id,
+                Risk = coordinateById.GetValueOrDefault(r.id)?.Risk,
                 AccessionId = coordinateById.GetValueOrDefault(r.id)?.accessione ?? Guid.Empty,
                 progressivo = r.progressivo,
                 shortprog = IndividualSearch.LabelNumber(r),
@@ -497,9 +500,17 @@ namespace UPlant.Controllers
 
             listaacces = listaacces.OrderByDescending(x => x.progressivo);
 
-            IEnumerable<RisultatoRicercaAcc> listarisultatoricerca = listaacces.Select(r => new RisultatoRicercaAcc
+            var rows = listaacces.ToList();
+            var ids = rows.Select(r => r.idacc).Distinct().ToArray();
+            var riskByAccession = (from a in _context.Accessioni
+                                   join risk in _context.Specie.RiskDetails() on a.specie equals risk.Id
+                                   where ids.Contains(a.id)
+                                   select new { a.id, Risk = risk }).ToDictionary(x => x.id, x => x.Risk);
+
+            IEnumerable<RisultatoRicercaAcc> listarisultatoricerca = rows.Select(r => new RisultatoRicercaAcc
             {
                 id = r.idacc,
+                Risk = riskByAccession.GetValueOrDefault(r.idacc),
                 progressivo = r.progressivo,
                 vecchioprogressivo = r.vecchioprogressivo,
                 nome_scientifico = r.nome_scientifico,
@@ -809,7 +820,7 @@ namespace UPlant.Controllers
 
 
 
-            sb.AppendFormat("{0};{1};{2};{3};{4};{5};{6};{7};{8};{9};{10};", ada("Famiglia"), ada("Genere"), ada("Nome Scientifico"), ada("Nome Comune"), ada("Nome Comune Inglese"), ada("Regno"), ada("Areale"), ada("IUCN Globale"), ada("IUCN Italia"), ada("CITES"), ada("Note"));
+            sb.AppendFormat("{0};{1};{2};{3};{4};{5};{6};{7};{8};{9};{10};", ada("Famiglia"), ada("Genere"), ada("Nome Scientifico"), ada("Nome Comune"), ada("Nome Comune Inglese"), ada("Regno"), ada("Areale"), ada("IUCN Globale"), ada("IUCN Nazionale"), ada("CITES"), ada("Note"));
             sb.AppendFormat(Environment.NewLine);
             foreach (var item in listaspecie)
             {

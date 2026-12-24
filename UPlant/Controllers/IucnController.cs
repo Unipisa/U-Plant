@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
@@ -55,7 +56,8 @@ namespace UPlant.Controllers
         // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Create([Bind("id,codice,ordinamento,descrizione")] Iucn iucn)
+        [Authorize(Roles = "Administrator")]
+        public async Task<IActionResult> Create([Bind("id,codice,ordinamento,descrizione,Alert")] Iucn iucn)
         {
             if (ModelState.IsValid)
             {
@@ -67,7 +69,6 @@ namespace UPlant.Controllers
             return View(iucn);
         }
 
-        // GET: Iucn/Edit/5
         public async Task<IActionResult> Edit(Guid? id)
         {
             if (id == null || _context.Iucn == null)
@@ -88,7 +89,8 @@ namespace UPlant.Controllers
         // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Edit(Guid id, [Bind("id,codice,ordinamento,descrizione")] Iucn iucn)
+        [Authorize(Roles = "Administrator")]
+        public async Task<IActionResult> Edit(Guid id, [Bind("id,codice,ordinamento,descrizione,Alert")] Iucn iucn)
         {
             if (id != iucn.id)
             {

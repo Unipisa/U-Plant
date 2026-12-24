@@ -25,6 +25,10 @@
                 <input asp-for="descrizione" class="form-control" />
                 <span asp-validation-for="descrizione" class="text-danger"></span>
             </div>
+            <div class="form-check mb-3">
+                <input asp-for="Alert" class="form-check-input" />
+                <label asp-for="Alert" class="form-check-label">Alert (@language.Getkey("Species_Risk"))</label>
+            </div>
             <div class="form-group">
                 <input type="submit" value="Crea" class="btn btn-primary" />
             </div>

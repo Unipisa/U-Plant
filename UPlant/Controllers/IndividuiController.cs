@@ -40,18 +40,17 @@ namespace UPlant.Controllers
         {
             string username = UPlant.Services.UserIdentityHelper.GetUsername(User);
             Guid organizzazione = _context.Users.Where(a => a.UnipiUserName == username).Select(a => a.Organizzazione).FirstOrDefault();
-            if (valida == null)
-            {
-                return View(await _context.Individui.Include(i => i.accessioneNavigation).Include(i => i.cartellinoNavigation).Include(i => i.collezioneNavigation).Include(i => i.propagatoModalitaNavigation).Include(i => i.sessoNavigation).Include(i => i.settoreNavigation).Where(a => a.accessioneNavigation.organizzazione == organizzazione).ToListAsync());
+            var query = _context.Individui.Where(i => i.accessioneNavigation.organizzazione == organizzazione);
+            if (valida != null)
+                query = query.Where(i => i.validazione == false);
 
-            }
-            else
-            {
-
-                return View(await _context.Individui.Include(i => i.accessioneNavigation).Include(i => i.cartellinoNavigation).Include(i => i.collezioneNavigation).Include(i => i.propagatoModalitaNavigation).Include(i => i.sessoNavigation).Include(i => i.settoreNavigation).Where(a => a.accessioneNavigation.organizzazione == organizzazione && a.validazione == false).ToListAsync());
-
-            }
-
+            ViewData["Risks"] = await _context.Specie.RiskDetails()
+                .Where(r => query.Any(i => i.accessioneNavigation.specie == r.Id)).ToDictionaryAsync(r => r.Id);
+            return View(await query
+                .Include(i => i.accessioneNavigation).ThenInclude(a => a.specieNavigation)
+                .Include(i => i.cartellinoNavigation).Include(i => i.collezioneNavigation)
+                .Include(i => i.propagatoModalitaNavigation).Include(i => i.sessoNavigation)
+                .Include(i => i.settoreNavigation).ToListAsync());
         }
         [HttpGet("/" + CompactLabelQr.IndividualPath + "{code}", Name = CompactLabelQr.IndividualRouteName)]
         public IActionResult CompactQr(string code) => CompactLabelQr.TryDecode(code, out var id)
@@ -122,6 +121,7 @@ namespace UPlant.Controllers
 
 
 
+            ViewData["Risk"] = await _context.Specie.RiskDetails().FirstOrDefaultAsync(r => r.Id == individui.accessioneNavigation.specie);
             return View(individui);
         }
 
@@ -707,6 +707,7 @@ namespace UPlant.Controllers
             var individuo = storico.individuoNavigation;
             ViewBag.accessione = accessione.id;
             ViewBag.nome_scientifico = accessione.specieNavigation?.nome_scientifico;
+            ViewData["Risk"] = _context.Specie.RiskDetails().FirstOrDefault(r => r.Id == accessione.specie);
             ViewBag.progressivo = accessione.progressivo;
             ViewBag.accvecprog = accessione.vecchioprogressivo;
             ViewBag.tipo = tipo;
@@ -922,6 +923,7 @@ namespace UPlant.Controllers
                 ViewBag.esiste = "ok";
             }
 
+            ViewData["Risk"] = await _context.Specie.RiskDetails().FirstOrDefaultAsync(r => r.Id == individui.accessioneNavigation.specie);
             return View(individui);
         }
 

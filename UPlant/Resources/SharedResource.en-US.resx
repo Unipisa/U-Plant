@@ -396,8 +396,11 @@
   <data name="Global_Global" xml:space="preserve">
     <value>Global</value>
   </data>
+  <data name="Species_Risk_Tooltip" xml:space="preserve">
+    <value>Global IUCN: {0}&#10;National IUCN: {1}&#10;CITES: {2}</value>
+  </data>
   <data name="Global_Local" xml:space="preserve">
-    <value>Italy</value>
+    <value>National</value>
   </data>
   <data name="Global_Occurrences" xml:space="preserve">
     <value>There are no occurrences</value>
@@ -467,6 +470,9 @@
   </data>
   <data name="Global_Organization" xml:space="preserve">
     <value>Organization</value>
+  </data>
+  <data name="Species_Risk" xml:space="preserve">
+    <value>Species at risk</value>
   </data>
   <data name="Global_Sorting" xml:space="preserve">
     <value>Sorting</value>

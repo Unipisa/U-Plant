@@ -21,7 +21,9 @@
         <dd class = "col-sm-10">
             @Html.DisplayFor(model => model.descrizione)
         </dd>
-        </dl><p>
+            <dt class="col-sm-2">Alert</dt>
+        <dd class="col-sm-10"><partial name="_AlertStatus" model="Model.Alert" /></dd>
+    </dl><p>
             <form asp-action="Delete">
                 <input type="hidden" asp-for="id" />
                 <input type="submit" value="@language.Getkey("Global_Delete")" class="btn btn-danger" />

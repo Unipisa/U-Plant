@@ -1,0 +1,17 @@
+<script>
+    $(function () {
+        const species = $('#specie');
+        const indicator = $('#accession-risk');
+        let pending;
+        function updateRisk() {
+            if (pending) pending.abort();
+            indicator.empty();
+            const id = species.val();
+            if (!id) return;
+            pending = $.get('@Url.Action("SpeciesAlert", "Accessioni")', { id })
+                .done(html => { if (html && species.val() === id) indicator.html(html); });
+        }
+        species.on('change', updateRisk);
+        updateRisk();
+    });
+</script>

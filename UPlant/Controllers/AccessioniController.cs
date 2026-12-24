@@ -44,7 +44,7 @@ namespace UPlant.Controllers
             Guid organizzazione = _context.Users.Where(a => a.UnipiUserName == username).Select(a => a.Organizzazione).FirstOrDefault();
             if (valida == null)
             {
-                return View(await _context.Accessioni.Include(a => a.Individui)
+                return await AccessionListAsync(await _context.Accessioni.Include(a => a.Individui)
                     .Include(a => a.fornitoreNavigation)
                     .Include(a => a.gradoIncertezzaNavigation)
                     .Include(a => a.nazioneNavigation)
@@ -67,7 +67,7 @@ namespace UPlant.Controllers
             else
             {
 
-                return View(await _context.Accessioni
+                return await AccessionListAsync(await _context.Accessioni
                     .Include(a => a.Individui)
                     .Include(a => a.fornitoreNavigation)
                     .Include(a => a.gradoIncertezzaNavigation)
@@ -95,6 +95,22 @@ namespace UPlant.Controllers
         public IActionResult SeedPacket(string code) => CompactLabelQr.TryDecode(code, out var id)
             ? RedirectToAction(nameof(Details), new { id })
             : NotFound();
+
+        private async Task<IActionResult> AccessionListAsync(List<Accessioni> rows)
+        {
+            var ids = rows.Select(a => a.specie).Distinct().ToArray();
+            ViewData["Risks"] = await _context.Specie.RiskDetails()
+                .Where(r => ids.Contains(r.Id)).ToDictionaryAsync(r => r.Id);
+            return View("Index", rows);
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> SpeciesAlert(Guid id)
+        {
+            var risk = await _context.Specie.RiskDetails().FirstOrDefaultAsync(r => r.Id == id);
+            if (risk == null) return NoContent();
+            return PartialView("_SpeciesRisk", risk);
+        }
 
         // GET: Accessioni/Details/5
         public async Task<IActionResult> Details(Guid? id, string tipo)
@@ -152,6 +168,7 @@ namespace UPlant.Controllers
             // ViewBag.list2 = accessioni.ListaStorico.OrderByDescending(x => x.dataInserimento).ToList();
            // ViewBag.list2 = await _context.StoricoIndividuo.Include(i => i.IndividuoNavigation).ThenInclude(i => i.AccessioneNavigation).Where(x => x.IndividuoNavigation.AccessioneNavigation.id == id).ToListAsync();
             accessioni.Individui = ViewBag.list;
+            ViewData["Risk"] = await _context.Specie.RiskDetails().FirstOrDefaultAsync(r => r.Id == accessioni.specie);
             
             
 

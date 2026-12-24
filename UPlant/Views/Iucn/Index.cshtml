@@ -34,8 +34,8 @@
                             @language.Getkey("Global_Description")
             </th>
                         <th>
-                            @language.Getkey("Global_Sorting")
-                        </th>
+                            @language.Getkey("Global_Sorting")</th>
+                        <th class="text-center">Alert</th>
             <th></th>
         </tr>
     </thead>
@@ -49,7 +49,9 @@
                 @Html.DisplayFor(modelItem => item.descrizione)
             </td>
                             <td>
-                                @Html.DisplayFor(modelItem => item.ordinamento)
+                                @Html.DisplayFor(modelItem => item.ordinamento)</td>
+                            <td class="text-center" data-order="@(item.Alert ? 1 : 0)">
+                                <partial name="_AlertStatus" model="item.Alert" />
                             </td>
             <td>
                 @if (User.IsInRole("Administrator"))

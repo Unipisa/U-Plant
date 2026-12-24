@@ -57,7 +57,7 @@
                             </tr>
                             <tr style="height: 23px;">
 
-                            <th style="width: 239px; height: 23px;">@language.Getkey("Global_Species")</th>
+                            <th style="width: 239px; height: 23px;">@language.Getkey("Global_Species") <span id="accession-risk"></span></th>
                             <th style="width: 239px; height: 23px;">@language.Getkey("Global_Material_Type")</th>
                             <th style="width: 239px; height: 23px;">@language.Getkey("Global_Material_Status")</th>
                             <th style="width: 239px; height: 23px;">@language.Getkey("Global_Material_Origin")</th>
@@ -334,6 +334,7 @@
 }
 
 @section CustomScripts {
+    <partial name="_AccessionRiskScript" />
     <script type="text/javascript">
         const defaultLat = @AppSettings.Value.Maps.DefaultLatitude.ToString(System.Globalization.CultureInfo.InvariantCulture);
         const defaultLng = @AppSettings.Value.Maps.DefaultLongitude.ToString(System.Globalization.CultureInfo.InvariantCulture);

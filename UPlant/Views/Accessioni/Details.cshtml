@@ -101,7 +101,7 @@
                             if(currentCulture == "en-US"){
                                 <tr style="height: 23px;">
 
-                                    <td style="width: 478px; height: 23px;">@Html.DisplayFor(model => model.specieNavigation.nome_scientifico)</td>
+                                    <td style="width: 478px; height: 23px;">@Html.DisplayFor(model => model.specieNavigation.nome_scientifico) <partial name="_SpeciesRisk" model="@(ViewData["Risk"] as UPlant.Models.DB.SpeciesRiskInfo)" /></td>
                                     <td style="width: 239px; height: 23px;">@if (string.IsNullOrEmpty(Model.tipoAcquisizioneNavigation.descrizione_en)) { @Html.DisplayFor(model => model.tipoAcquisizioneNavigation.descrizione)} else{ @Html.DisplayFor(model => model.tipoAcquisizioneNavigation.descrizione_en)}</td>
                                     <td style="width: 239px; height: 23px;">@if (string.IsNullOrEmpty(Model.tipoMaterialeNavigation.descrizione_en)) { @Html.DisplayFor(model => model.tipoMaterialeNavigation.descrizione)} else{ @Html.DisplayFor(model => model.tipoMaterialeNavigation.descrizione_en)}</td>
                                     <td style="width: 239px; height: 23px;">@if (string.IsNullOrEmpty(Model.provenienzaNavigation.descrizione_en)) { @Html.DisplayFor(model => model.provenienzaNavigation.descrizione)} else{ @Html.DisplayFor(model => model.provenienzaNavigation.descrizione_en)}</td>
@@ -112,7 +112,7 @@
                             else
                             {
                                 <tr style="height: 23px;">
-                                    <td style="width: 478px; height: 23px;">@Html.DisplayFor(model => model.specieNavigation.nome_scientifico)</td>
+                                    <td style="width: 478px; height: 23px;">@Html.DisplayFor(model => model.specieNavigation.nome_scientifico) <partial name="_SpeciesRisk" model="@(ViewData["Risk"] as UPlant.Models.DB.SpeciesRiskInfo)" /></td>
                                     <td style="width: 239px; height: 23px;">@Html.DisplayFor(model => model.tipoAcquisizioneNavigation.descrizione)</td>
                                     <td style="width: 239px; height: 23px;">@Html.DisplayFor(model => model.tipoMaterialeNavigation.descrizione)</td>
                                     <td style="width: 239px; height: 23px;"> @Html.DisplayFor(model => model.provenienzaNavigation.descrizione)</td>

@@ -1,0 +1,10 @@
+@inject LanguageService language
+@model UPlant.Models.DB.SpeciesRiskInfo
+@if (Model != null)
+{
+    var tooltip = UPlant.Models.DB.SpeciesRiskInfo.Tooltip(Model, language.Getkey("Species_Risk_Tooltip").Value);
+    <span class="species-risk text-danger ml-1" role="img" tabindex="0"
+          aria-label="@language.Getkey("Species_Risk") — @tooltip" title="@tooltip">
+        <i class="fa-solid fa-circle" style="font-size:0.875rem; vertical-align:middle" aria-hidden="true"></i>
+    </span>
+}
