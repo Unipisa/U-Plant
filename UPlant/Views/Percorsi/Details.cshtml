@@ -4,6 +4,8 @@
 @{
     ViewBag.Title = language.Getkey("Global_Thematic_Visits");
     ViewBag.lang = language.GetCurrentCulture();
+    var imageHeader = language.Getkey("Percorsi_Visible_Total").Value;
+    var imageTooltip = language.Getkey("Percorsi_Image_Count").Value;
     var canManagePercorsi = User.IsInRole("Administrator") || (User.IsInRole("Operator") && User.IsInRole("Discover"));
 }
 
@@ -167,7 +169,7 @@
                             <th>@language.Getkey("Global_Collection")</th>
                             <th>@language.Getkey("Global_Label")</th>
                             <th>@language.Getkey("Global_Individual_Status")</th>
-                            <th>@language.Getkey("Global_Number_Of_Images")</th>
+                            <th>@imageHeader</th>
                             <th></th>
                         </tr>
                     </thead>
@@ -232,7 +234,11 @@
                                             }
                                         }
 
-                                        <td>@item.individuoNavigation.ImmaginiIndividuo.Count</td>
+                                        @{
+                                            var images = item.individuoNavigation.ImmaginiIndividuo;
+                                            var visible = images.Count(img => img.visibile);
+                                        }
+                                        <td title="@string.Format(imageTooltip, visible, images.Count)">@visible / @images.Count</td>
 
                                         <td>
                                             @{
@@ -415,7 +421,8 @@
                         var sector = "@language.Getkey("Global_Sector")";
                         var coll = "@language.Getkey("Global_Collection")";
                         var lab = "@language.Getkey("Global_Label")";
-                        var imgs = "@language.Getkey("Global_Images")";
+                        var imgs = "@imageHeader";
+                        var imageTooltip = "@imageTooltip";
                         var add = "@language.Getkey("Global_Add")";
                         var ind = "@language.Getkey("Global_Individual")";
 
@@ -453,7 +460,10 @@
                             s += '<td>' + (data[i].settore ?? '') + '</td>';
                             s += '<td>' + (data[i].collezione ?? '') + '</td>';
                             s += '<td>' + (data[i].cartellino ?? '') + '</td>';
-                            s += '<td>' + (data[i].immagini ?? '') + '</td>';
+                            var visible = data[i].immaginiVisibili;
+                            var total = data[i].immagini;
+                            var tooltip = imageTooltip.replace('{0}', visible).replace('{1}', total);
+                            s += '<td title="' + tooltip + '">' + visible + ' / ' + total + '</td>';
                             s += '</tr>';
                         }
 

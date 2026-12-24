@@ -88,6 +88,8 @@ namespace U_Plant.Controllers
                 return new StatusCodeResult(400);
             }
             var percorsi = await _context.Percorsi
+                .AsSplitQuery()
+                .Include(i => i.IndividuiPercorso).ThenInclude(i => i.individuoNavigation).ThenInclude(i => i.ImmaginiIndividuo)
                 .Include(i => i.IndividuiPercorso).ThenInclude(i => i.individuoNavigation).ThenInclude(i => i.accessioneNavigation).ThenInclude(i => i.specieNavigation)
                 .Include(i => i.IndividuiPercorso).ThenInclude(i => i.individuoNavigation).ThenInclude(i => i.cartellinoNavigation)
                 .Include(i => i.IndividuiPercorso).ThenInclude(i => i.individuoNavigation).ThenInclude(i => i.collezioneNavigation)
@@ -391,6 +393,7 @@ namespace U_Plant.Controllers
                 collezione = x.collezioneNavigation.collezione,
                 cartellino = x.cartellinoNavigation.descrizione,
                 immagini = x.ImmaginiIndividuo.Count,
+                immaginiVisibili = x.ImmaginiIndividuo.Count(img => img.visibile),
                 idpercorso = idpercorso
             }).ToList(), new System.Text.Json.JsonSerializerOptions());
 
